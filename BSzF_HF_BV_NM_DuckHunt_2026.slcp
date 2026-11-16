@@ -29,7 +29,14 @@ component:
 - {id: EFM32GG990F1024}
 - {id: brd2200a}
 - {id: device_init}
+- {id: emlib_acmp}
+- {id: emlib_ebi}
+- {id: emlib_lcd}
+- {id: emlib_lesense}
+- {id: emlib_rtc}
+- {id: emlib_vcmp}
 - {id: sl_system}
+- {id: udelay}
 define:
 - {name: DEBUG_EFM}
 ui_hints:

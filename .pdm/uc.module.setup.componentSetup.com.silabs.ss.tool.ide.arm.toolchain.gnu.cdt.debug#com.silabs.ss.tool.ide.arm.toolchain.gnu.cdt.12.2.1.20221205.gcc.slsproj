@@ -102,9 +102,33 @@
             <file name="sl_system_process_action.h" linked="false" uri="studio:/sdk/platform/service/system/inc/sl_system_process_action.h"/>
           </folder>
         </folder>
+        <folder name="udelay">
+          <folder name="src">
+            <file name="sl_udelay.c" linked="false" uri="studio:/sdk/platform/service/udelay/src/sl_udelay.c"/>
+            <file name="sl_udelay_armv6m_gcc.S" linked="false" uri="studio:/sdk/platform/service/udelay/src/sl_udelay_armv6m_gcc.S"/>
+          </folder>
+          <folder name="inc">
+            <file name="sl_udelay.h" linked="false" uri="studio:/sdk/platform/service/udelay/inc/sl_udelay.h"/>
+          </folder>
+        </folder>
       </folder>
       <folder name="emlib">
+        <folder name="src">
+          <file name="em_acmp.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_acmp.c"/>
+          <file name="em_cmu.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_cmu.c"/>
+          <file name="em_core.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_core.c"/>
+          <file name="em_ebi.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_ebi.c"/>
+          <file name="em_emu.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_emu.c"/>
+          <file name="em_gpio.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_gpio.c"/>
+          <file name="em_lcd.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_lcd.c"/>
+          <file name="em_lesense.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_lesense.c"/>
+          <file name="em_msc.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_msc.c"/>
+          <file name="em_rtc.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_rtc.c"/>
+          <file name="em_system.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_system.c"/>
+          <file name="em_vcmp.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_vcmp.c"/>
+        </folder>
         <folder name="inc">
+          <file name="em_acmp.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_acmp.h"/>
           <file name="em_chip.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_chip.h"/>
           <file name="em_cmu.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_cmu.h"/>
           <file name="em_cmu_compat.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_cmu_compat.h"/>
@@ -116,20 +140,17 @@
           <file name="em_version.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_version.h"/>
           <file name="em_core.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_core.h"/>
           <file name="em_core_generic.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_core_generic.h"/>
+          <file name="em_ebi.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_ebi.h"/>
           <file name="em_emu.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_emu.h"/>
           <file name="em_gpio.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_gpio.h"/>
+          <file name="em_lcd.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_lcd.h"/>
+          <file name="em_lesense.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_lesense.h"/>
           <file name="em_msc.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_msc.h"/>
           <file name="em_msc_compat.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_msc_compat.h"/>
+          <file name="em_rtc.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_rtc.h"/>
           <file name="em_system.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_system.h"/>
           <file name="em_system_generic.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_system_generic.h"/>
-        </folder>
-        <folder name="src">
-          <file name="em_cmu.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_cmu.c"/>
-          <file name="em_core.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_core.c"/>
-          <file name="em_emu.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_emu.c"/>
-          <file name="em_gpio.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_gpio.c"/>
-          <file name="em_msc.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_msc.c"/>
-          <file name="em_system.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_system.c"/>
+          <file name="em_vcmp.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_vcmp.h"/>
         </folder>
       </folder>
       <folder name="common">
@@ -168,10 +189,10 @@
       </folder>
     </folder>
   </folder>
-  <file name="app.c" linked="false" uri="studio:/sdk/app/common/example/empty/app.c"/>
-  <file name="main.c" linked="false" uri="studio:/sdk/app/common/example/empty/main.c"/>
-  <file name="app.h" linked="false" uri="studio:/sdk/app/common/example/empty/app.h"/>
-  <file name="readme.md" linked="false" uri="studio:/sdk/app/common/example/empty/readme.md"/>
+  <file name="app.c" linked="false" uri="studio:/project/app.c"/>
+  <file name="main.c" linked="false" uri="studio:/project/main.c"/>
+  <file name="app.h" linked="false" uri="studio:/project/app.h"/>
+  <file name="readme.md" linked="false" uri="studio:/project/readme.md"/>
   <includePath uri="studio:/project/"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/Device/SiliconLabs/EFM32GG/Include"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/hardware/board/inc"/>
@@ -181,6 +202,7 @@
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/common/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/common/toolchain/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/service/system/inc"/>
+  <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/service/udelay/inc"/>
   <macroDefinition name="DEBUG_EFM"/>
   <macroDefinition name="EFM32GG990F1024"/>
   <macroDefinition name="HFXO_FREQ" value="48000000"/>
