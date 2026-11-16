@@ -1,0 +1,19 @@
+# Build outputs
+GNU ARM*/
+Debug/
+Release/
+*.o
+*.d
+*.axf
+*.bin
+*.hex
+*.s37
+*.map
+*.lst
+
+# Eclipse & Simplicity Studio local metadata
+.metadata/
+.Trash-*/
+*.launch
+.settings/language.settings.xml
+*.bak
