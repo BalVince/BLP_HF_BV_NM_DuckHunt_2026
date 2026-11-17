@@ -67,6 +67,8 @@
 #include "em_device.h"
 #include "em_cmu.h"
 
+#include "segmentlcd_own.h"
+
 /***************************************************************************//**
  * Globals
  ******************************************************************************/
@@ -147,10 +149,10 @@ void app_init(void)
     while (1) ;
   }
 
-  demoLowerSegments();
-  demoUpperSegments();
+  //demoLowerSegments();
+  //demoUpperSegments();
 
-
+  SegmentLCD_RollingWrite("Duck Hunt test string...", 500000);
 }
 
 
@@ -159,8 +161,7 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
-
-
+ /*
   // delete segments
   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_LOWER_CHARS; p++) {
      for (uint8_t s = 0; s < 15; s++) {
@@ -187,7 +188,7 @@ void app_process_action(void)
   // draw LCD
   SegmentLCD_LowerSegments(lowerCharSegments);
   //Delay(10);
-
+ */
 }
 
 
