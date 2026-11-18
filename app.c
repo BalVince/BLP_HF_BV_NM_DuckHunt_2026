@@ -201,6 +201,10 @@ void app_process_action(void)
   sliderDownscOld = sliderDownsc;
   sliderDownsc = sliderPos/8;
 
+  // Add code to save last valid position, if user stops touching the slider.
+  if(sliderPos == -1)
+    sliderDownsc = sliderDownscOld;
+
   // set segment lines belonging to slider
   lowerCharSegments[sliderDownsc].j = 1;
   lowerCharSegments[sliderDownsc].p = 1;
