@@ -125,7 +125,14 @@ void demoUpperSegments(void);
  ******************************************************************************/
 void demoLowerSegments(void);
 
+/* Reusable message "instances" */
+static const RollingText_t msgGreeting = {
+  .text = "DUCK HUNT", .displayFrames = 6, .blankFrames = 1, .loop = true
+};
 
+static const RollingText_t testPattern = {
+  .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ", .displayFrames = 8, .blankFrames = 1, .loop = true
+};
 
 /***************************************************************************//**
  * Initialize application.
@@ -149,7 +156,7 @@ void app_init(void)
     while (1) ;
   }
 
-  SegmentLCD_RollingWriteStart("Duck Hunt test string...", 6, 1);
+  SegmentLCD_RollingWriteStart(&testPattern);
 }
 
 
@@ -159,7 +166,7 @@ void app_init(void)
 void app_process_action(void)
 {
   SegmentLCD_RollingProcess();
-  EMU_EnterEM2(true);
+  //EMU_EnterEM2(true);
 }
 
 

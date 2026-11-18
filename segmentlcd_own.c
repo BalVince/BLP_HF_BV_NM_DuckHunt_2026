@@ -13,32 +13,15 @@
 #define NUM_DIGITS              4
 #endif
 
+#include "segmentlcd_own.h"
 #include "segmentlcd.h"
 #include "em_lcd.h"
+#include <string.h>
+
+#include "sl_udelay.h"
 
 #define ROLLING_MAX_LEN         100
 
-#include "sl_udelay.h"
-#include "string.h"
-
-/**************************************************************************//**
- * @brief Enum for RollingState
- *****************************************************************************/
-typedef enum {
-  ROLL_STATE_IDLE = 0,
-  ROLL_STATE_SHOW,
-  ROLL_STATE_BLANK
-} RollingState_t;
-
-static char               s_textBuf[ROLLING_MAX_LEN +1];
-static int                s_strLen         = 0;
-static int                s_stepIndex       = 0;
-static int                s_totalSteps      = 0;
-static uint32_t           s_displayFrames   = 0;
-static uint32_t           s_blankFrames     = 1;
-static volatile uint32_t  s_framesRemaining = 0;
-static volatile bool      s_tickPending     = false;
-static RollingState_t     s_state           = ROLL_STATE_IDLE;
 
 /**************************************************************************//**
  * @brief
@@ -205,10 +188,10 @@ static const uint16_t Segment_Alphabet[] = {
     0x1000, /* . */
     0x2200, /* / */
 
-    0x003f, /* 0 */
-    0x0006, /* 1 */
+    0x223f, /* 0 */                                                             // Modified from 0x0006
+    0x0206, /* 1 */                                                             // Modified from 0x0006
     0x045b, /* 2 */
-    0x044f, /* 3 */
+    0x040f, /* 3 */                                                             // Modified from 0x044f
     0x0466, /* 4 */
     0x046d, /* 5 */
     0x047d, /* 6 */
@@ -225,15 +208,15 @@ static const uint16_t Segment_Alphabet[] = {
     0xffff, /* @ */
 
     0x0477, /* A */
-    0x0a79, /* B */
+    0x150F, /* B */                                                             // Modified from 0x0a79
     0x0039, /* C */
-    0x20b0, /* D */
+    0x110F, /* D */                                                             // Modified from 0x20b0
     0x0079, /* E */
     0x0071, /* F */
-    0x047d, /* G */
+    0x043d, /* G */                                                             // Modified from 0x047d
     0x0476, /* H */
-    0x0006, /* I */
-    0x000e, /* J */
+    0x1109, /* I */                                                             // Modified from 0x0006
+    0x001e, /* J */                                                             // Modified from 0x000e
     0x0a70, /* K */
     0x0038, /* L */
     0x02b6, /* M */
@@ -248,7 +231,7 @@ static const uint16_t Segment_Alphabet[] = {
     0x2230, /* V */
     0x2836, /* W */
     0x2a80, /* X */
-    0x046e, /* Y */
+    0x1280, /* Y */                                                             // Modified from 0x046e
     0x2209, /* Z */
 
     0x0039, /* [ */
@@ -287,6 +270,98 @@ static const uint16_t Segment_Alphabet[] = {
 
     0x0000,
 };
+
+/**************************************************************************//**
+ * @brief Non-blocking rolling text state variables
+ *****************************************************************************/
+typedef enum {
+  ROLL_STATE_IDLE = 0,
+  ROLL_STATE_SHOW,
+  ROLL_STATE_BLANK
+} RollingState_t;
+
+static char               s_textBuf[ROLLING_MAX_LEN +1];
+static int                s_strLen          = 0;
+static int                s_stepIndex       = 0;
+static int                s_totalSteps      = 0;
+static uint32_t           s_displayFrames   = 0;
+static uint32_t           s_blankFrames     = 1;
+static bool               s_loop            = false;
+static volatile uint32_t  s_framesRemaining = 0;
+static volatile bool      s_tickPending     = false;
+static RollingState_t     s_state           = ROLL_STATE_IDLE;
+
+/**************************************************************************//**
+ * @brief Draw a single shifted frame of s_textBuf onto the LCD
+ *****************************************************************************/
+static void drawRollingStep(int stepIndex){
+  uint16_t bitfield;
+  uint8_t com, bit;
+  uint8_t index = 0;
+  uint8_t virtualPos;
+  char ch;
+  uint8_t i = 0;
+
+  /* Block if an update is in progress to avoid tearing */
+  LCD_SyncBusyDelay(0xFFFFFFFF);
+
+  /* Freeze LCD to avoid partial updates */
+  LCD_FreezeEnable(true);
+
+  /* Turn all alphanumeric segments off */
+  SegmentLCD_AlphaNumberOff();
+
+  for (index = 0; index < ALPHA_DIGITS; index++) {
+    virtualPos = stepIndex + index;
+
+    /* First 6 positions are virtual leading spaces; trailing positions pad with spaces */
+    if (virtualPos < 6 || (6 + s_strLen) <= virtualPos) {
+        ch = ' ';
+    } else {
+        ch = s_textBuf[virtualPos - 6];
+    }
+
+    if (ch < 0x20 || 0x7F < ch) {
+        ch = ' ';
+    }
+
+    bitfield = Segment_Alphabet[(uint8_t)ch - 0x20];
+
+    for (i = 0; i < 14; i++) {
+      if (bitfield & (1U << i)) {
+          bit = EFM_Display.Text[index].bit[i];
+          com = EFM_Display.Text[index].com[i];
+          LCD_SegmentSet(com, bit, true);
+      }
+    }
+  }
+
+  /* Enable update */
+  LCD_FreezeEnable(false);
+
+  #if defined(_SILICON_LABS_32B_SERIES_1)
+    if (dynamicChgRedistEnabled) {
+      SegmentLCD_updateCHGRDST();
+    }
+  #endif
+}
+
+/**************************************************************************//**
+ * @brief LCD Frame Counter Interrupt Handler (wakes MCU from EM2)
+ *****************************************************************************/
+void LCD_IRQHandler(void) {
+  uint32_t flags = LCD_IntGet();
+  LCD_IntClear(flags);
+
+  if (flags & LCD_IF_FC) {
+      if (s_framesRemaining > 0) {
+          s_framesRemaining--;
+      }
+      if (s_framesRemaining == 0) {
+          s_tickPending = true;
+      }
+  }
+}
 
 /**************************************************************************//**
  * @brief Write rolling text on LCD display
@@ -365,94 +440,27 @@ void SegmentLCD_RollingWrite(const char *string, uint32_t delay)
 
 }
 
-
-static void drawRollingStep(int stepIndex){
-  uint16_t bitfield;
-  uint8_t com, bit;
-  uint8_t index = 0;
-  uint8_t virtualPos;
-  char ch;
-  uint8_t i = 0;
-
-  LCD_SyncBusyDelay(0xFFFFFFFF);
-  LCD_FreezeEnable(true);
-  SegmentLCD_AlphaNumberOff();
-
-  for (index = 0; index < ALPHA_DIGITS; index++) {
-    virtualPos = stepIndex + index;
-
-    /* First 6 positions are virtual leading spaces; trailing positions pad with spaces */
-    if (virtualPos < 6 || (6 + s_strLen) <= virtualPos) {
-        ch = ' ';
-    } else {
-        ch = s_textBuf[virtualPos - 6];
-    }
-
-    if (ch < 0x20 || 0x7F < ch) {
-        ch = ' ';
-    }
-
-    bitfield = Segment_Alphabet[(uint8_t)ch - 0x20];
-
-    for (i = 0; i < 14; i++) {
-      if (bitfield & (1U << i)) {
-          bit = EFM_Display.Text[index].bit[i];
-          com = EFM_Display.Text[index].com[i];
-          LCD_SegmentSet(com, bit, true);
-      }
-    }
-  }
-
-  LCD_FreezeEnable(false);
-
-  #if defined(_SILICON_LABS_32B_SERIES_1)
-    if (dynamicChgRedistEnabled) {
-      SegmentLCD_updateCHGRDST();
-    }
-  #endif
-}
-
 /**************************************************************************//**
- * @brief Interrupt handler for the LCD frame counter
+ * @brief Start rolling text using a RollingText_t configuration struct
+ * @param msg Pointer to RollingText_t configuration instance
  *****************************************************************************/
-void LCD_IRQHandler(void) {
-  uint32_t flags = LCD_IntGet();
-  LCD_IntClear(flags);
-
-  if (flags & LCD_IF_FC) {
-      if (s_framesRemaining > 0) {
-          s_framesRemaining--;
-      }
-      if (s_framesRemaining == 0) {
-          s_tickPending = true;
-      }
-  }
-}
-
-
-/**************************************************************************//**
- * @brief Function to start a rolling write process.
- * @param displayFrames number of LCD frames between rolling steps
- * @param blankFrames number of blank frames inserted to reduce ghosting
- *****************************************************************************/
-void SegmentLCD_RollingWriteStart(const char *string, uint32_t displayFrames, uint32_t blankFrames) {
-  if (string == NULL) {
+void SegmentLCD_RollingWriteStart(const RollingText_t *msg) {
+  if (msg == NULL || msg->text == NULL) {
       return;
   }
 
   /* Stop any active scroll before reconfiguring state */
-  LCD_IntDisable(LCD_IF_FC);
-  LCD_FrameCountEnable(false);
-  LCD_BlankEnable(false);
+  SegmentLCD_RollingStop();
 
-  strncpy(s_textBuf, string, ROLLING_MAX_LEN);
+  strncpy(s_textBuf, msg->text, ROLLING_MAX_LEN);
   s_textBuf[ROLLING_MAX_LEN] = '\0';
 
   s_strLen        = (int)strlen(s_textBuf);
   s_stepIndex     = 0;
   s_totalSteps    = s_strLen + 6 + 1;
-  s_displayFrames = (displayFrames > 0) ? displayFrames : 1;
-  s_blankFrames   = blankFrames;
+  s_displayFrames = (msg->displayFrames > 0) ? msg->displayFrames : 1;
+  s_blankFrames   = msg->blankFrames;
+  s_loop          = msg->loop;
   s_tickPending   = false;
   s_state         = ROLL_STATE_SHOW;
 
@@ -474,7 +482,7 @@ void SegmentLCD_RollingWriteStart(const char *string, uint32_t displayFrames, ui
 }
 
 /**************************************************************************//**
- * @brief Process for doing a rolling write step
+ * @brief Advance the rolling text state machine (call in main loop)
  *****************************************************************************/
 void SegmentLCD_RollingProcess(void) {
   if (!s_tickPending || s_state == ROLL_STATE_IDLE) {
@@ -487,10 +495,12 @@ void SegmentLCD_RollingProcess(void) {
       s_stepIndex++;
 
       if (s_totalSteps <= s_stepIndex) {
-          LCD_IntDisable(LCD_IF_FC);
-          LCD_FrameCountEnable(false);
-          s_state = ROLL_STATE_IDLE;
-          return;
+          if (s_loop) {
+              s_stepIndex = 0;                                                  // Reset scroll seamlessly
+          } else {
+            SegmentLCD_RollingStop();
+            return;
+          }
       }
 
       if (0 < s_blankFrames) {
@@ -507,6 +517,17 @@ void SegmentLCD_RollingProcess(void) {
       s_state           = ROLL_STATE_SHOW;
       s_framesRemaining = s_displayFrames;
   }
+}
+
+/**************************************************************************//**
+ * @brief Stop rolling text and disable the LCD Frame Counter interrupt
+ *****************************************************************************/
+void SegmentLCD_RollingStop(void) {
+  LCD_IntDisable(LCD_IF_FC);
+  LCD_FrameCountEnable(false);
+  LCD_BlankEnable(false);
+  s_tickPending = false;
+  s_state       = ROLL_STATE_IDLE;
 }
 
 /**************************************************************************//**
