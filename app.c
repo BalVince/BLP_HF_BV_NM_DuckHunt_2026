@@ -82,6 +82,7 @@
 #include "sl_simple_button.h"
 #include "sl_simple_button_instances.h"
 
+#include "segmentlcd_own.h"
 
 /***************************************************************************//**
  * Globals
@@ -145,7 +146,14 @@ void demoUpperSegments(void);
  ******************************************************************************/
 void demoLowerSegments(void);
 
+/* Reusable message "instances" */
+static const RollingText_t msgGreeting = {
+  .text = "DUCK HUNT", .displayFrames = 6, .blankFrames = 1, .loop = true
+};
 
+static const RollingText_t testPattern = {
+  .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ", .displayFrames = 8, .blankFrames = 1, .loop = true
+};
 
 /***************************************************************************//**
  * Initialize application.
@@ -169,10 +177,7 @@ void app_init(void)
     while (1) ;
   }
 
-  //demoLowerSegments();
-  //demoUpperSegments();
-
-
+  SegmentLCD_RollingWriteStart(&testPattern);
 }
 
 
@@ -225,6 +230,8 @@ void app_process_action(void)
       btn1 = false;
     }
 
+  SegmentLCD_RollingProcess();
+  //EMU_EnterEM2(true);
 }
 
 
