@@ -64,6 +64,28 @@
           </folder>
         </folder>
       </folder>
+      <folder name="driver">
+        <folder name="button">
+          <folder name="src">
+            <file name="sl_button.c" linked="false" uri="studio:/sdk/platform/driver/button/src/sl_button.c"/>
+            <file name="sl_simple_button.c" linked="false" uri="studio:/sdk/platform/driver/button/src/sl_simple_button.c"/>
+          </folder>
+          <folder name="inc">
+            <file name="sl_button.h" linked="false" uri="studio:/sdk/platform/driver/button/inc/sl_button.h"/>
+            <file name="sl_simple_button.h" linked="false" uri="studio:/sdk/platform/driver/button/inc/sl_simple_button.h"/>
+          </folder>
+        </folder>
+        <folder name="leddrv">
+          <folder name="src">
+            <file name="sl_led.c" linked="false" uri="studio:/sdk/platform/driver/leddrv/src/sl_led.c"/>
+            <file name="sl_simple_led.c" linked="false" uri="studio:/sdk/platform/driver/leddrv/src/sl_simple_led.c"/>
+          </folder>
+          <folder name="inc">
+            <file name="sl_led.h" linked="false" uri="studio:/sdk/platform/driver/leddrv/inc/sl_led.h"/>
+            <file name="sl_simple_led.h" linked="false" uri="studio:/sdk/platform/driver/leddrv/inc/sl_simple_led.h"/>
+          </folder>
+        </folder>
+      </folder>
       <folder name="CMSIS">
         <folder name="Core">
           <folder name="Include">
@@ -109,6 +131,21 @@
           </folder>
           <folder name="inc">
             <file name="sl_udelay.h" linked="false" uri="studio:/sdk/platform/service/udelay/inc/sl_udelay.h"/>
+          </folder>
+        </folder>
+      </folder>
+      <folder name="emdrv">
+        <folder name="common">
+          <folder name="inc">
+            <file name="ecode.h" linked="false" uri="studio:/sdk/platform/emdrv/common/inc/ecode.h"/>
+          </folder>
+        </folder>
+        <folder name="gpiointerrupt">
+          <folder name="src">
+            <file name="gpiointerrupt.c" linked="false" uri="studio:/sdk/platform/emdrv/gpiointerrupt/src/gpiointerrupt.c"/>
+          </folder>
+          <folder name="inc">
+            <file name="gpiointerrupt.h" linked="false" uri="studio:/sdk/platform/emdrv/gpiointerrupt/inc/gpiointerrupt.h"/>
           </folder>
         </folder>
       </folder>
@@ -196,10 +233,14 @@
   <includePath uri="studio:/project/"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/Device/SiliconLabs/EFM32GG/Include"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/hardware/board/inc"/>
+  <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/driver/button/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/CMSIS/Core/Include"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/service/device_init/inc"/>
+  <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/emdrv/common/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/emlib/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/common/inc"/>
+  <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/emdrv/gpiointerrupt/inc"/>
+  <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/driver/leddrv/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/common/toolchain/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/service/system/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.4.6/platform/service/udelay/inc"/>
