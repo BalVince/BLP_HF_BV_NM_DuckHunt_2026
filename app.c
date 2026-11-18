@@ -83,6 +83,8 @@
 #include "sl_simple_button_instances.h"
 
 #include "segmentlcd_own.h"
+#include "display_engine.h"
+#include <stdlib.h>
 
 /***************************************************************************//**
  * Globals
@@ -136,23 +138,19 @@ void Delay(uint32_t dlyTicks)
   while ((msTicks - curTicks) < dlyTicks) ;
 }
 
-
-/***************************************************************************//**
- * @brief Demo function for upper segments
- ******************************************************************************/
-void demoUpperSegments(void);
-/***************************************************************************//**
- * @brief Demo function for lower segments
- ******************************************************************************/
-void demoLowerSegments(void);
-
 /* Reusable message "instances" */
 static const RollingText_t msgGreeting = {
-  .text = "DUCK HUNT", .displayFrames = 6, .blankFrames = 1, .loop = true
+  .text = "DUCK HUNT",
+  .displayFrames = 6,
+  .blankFrames = 1,
+  .loop = true
 };
 
 static const RollingText_t testPattern = {
-  .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ", .displayFrames = 8, .blankFrames = 1, .loop = true
+  .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ",
+  .displayFrames = 8,
+  .blankFrames = 1,
+  .loop = true
 };
 
 /***************************************************************************//**
@@ -160,13 +158,6 @@ static const RollingText_t testPattern = {
  ******************************************************************************/
 void app_init(void)
 {
-  /*
-   * The SegmentLCD driver extension does not provide an initialization
-   * functions. However, we need to call the initialization function of the
-   * underlying base SegmentLCD driver.
-   */
-  SegmentLCD_Init(false);
-
   /* Enable LCD without voltage boost */
   SegmentLCD_Init(false);
 
@@ -177,7 +168,12 @@ void app_init(void)
     while (1) ;
   }
 
-  SegmentLCD_RollingWriteStart(&testPattern);
+  // SegmentLCD_RollingWriteStart(&testPattern);
+
+  /* test code for the display_engine */
+  DisplayEngine_Init();
+  srand(msTicks);
+  DisplayEngine_SpawnDuck(rand() % 7, 64);
 }
 
 
@@ -186,51 +182,25 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
+  //SegmentLCD_RollingProcess();
 
-
-  // delete segments
-  for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_LOWER_CHARS; p++) {
-     for (uint8_t s = 0; s < 15; s++) {
-        lowerCharSegments[p].raw = 1 << s;
-     }
-  }
-
-
-  // get slider position
+  /* test code for the display_engine */
   sliderPos = CAPLESENSE_getSliderPosition();
-
-  // display slider position
-  SegmentLCD_Number(sliderPos);
-
-  // calculate position
-  sliderDownscOld = sliderDownsc;
-  sliderDownsc = sliderPos/8;
-
-  // Add code to save last valid position, if user stops touching the slider.
-  if(sliderPos == -1)
-    sliderDownsc = sliderDownscOld;
-
-  // set segment lines belonging to slider
-  lowerCharSegments[sliderDownsc].j = 1;
-  lowerCharSegments[sliderDownsc].p = 1;
-  lowerCharSegments[sliderDownsc].d = 1;
-
-  // draw LCD
-  SegmentLCD_LowerSegments(lowerCharSegments);
-  //Delay(10);
-
-
-  //Test LED-s and buttons (a button action example)
-  if(btn0) {
-      sl_led_toggle(&sl_led_led0);
-      btn0 = false;
+  if (sliderPos >= 0) {
+      DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
   }
-  if(btn1) {
-      sl_led_toggle(&sl_led_led1);
-      btn1 = false;
-    }
+  if (btn0) {
+      btn0 = false;
+      DisplayEngine_TriggerShot();
+  }
 
-  SegmentLCD_RollingProcess();
+  DisplayEngine_ProcessTick();
+  DisplayEngine_Render();
+
+  if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
+      DisplayEngine_SpawnDuck(rand() % 7, 64);
+  }
+
   //EMU_EnterEM2(true);
 }
 
@@ -300,148 +270,3 @@ void sl_button_on_change(const sl_button_t *handle) {
   * sl_led_toggle(&sl_led_led0);
   * @endcode
   *****************************************************************************/
-
-
-//------------------------------------------------------------------------------
-// ONLY FOR TESTING: TODO: REMOVE ↓
-/*
- * This function demonstrates the usage of the extension driver for the upper
- * part of the LCD.
- */
-void demoUpperSegments() {
-   // Turn on all segments one-by-one
-   // Only one segment is turned on at any given time
-   // Using 7 bit binary (raw) value
-   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_UPPER_CHARS; p++) {
-      for (uint8_t s = 0; s < 8; s++) {
-         upperCharSegments[p].raw = 1 << s;
-         SegmentLCD_UpperSegments(upperCharSegments);
-         sl_udelay_wait(100000);
-      }
-   }
-
-   // Turn on all segments one-by-one
-   // All the previous segments are left turned on
-   // Using dedicated (bit field) values
-   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_UPPER_CHARS; p++) {
-      upperCharSegments[p].a = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-
-      upperCharSegments[p].b = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-
-      upperCharSegments[p].c = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-
-      upperCharSegments[p].d = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-
-      upperCharSegments[p].e = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-
-      upperCharSegments[p].f = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-
-      upperCharSegments[p].g = 1;
-      SegmentLCD_UpperSegments(upperCharSegments);
-      sl_udelay_wait(100000);
-   }
-
-   // Clear all segments
-   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_UPPER_CHARS; p++) {
-      upperCharSegments[p].raw = 0;
-      SegmentLCD_UpperSegments(upperCharSegments);
-   }
-}
-
-/*
- * This function demonstrates the usage of the extension driver for the lower
- * part of the LCD.
- */
-void demoLowerSegments() {
-   // Turn on all segments one-by-one
-   // Only one segment is turned on at any given time
-   // Using 14 bit binary (raw) value
-   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_LOWER_CHARS; p++) {
-      for (uint8_t s = 0; s < 15; s++) {
-         lowerCharSegments[p].raw = 1 << s;
-         SegmentLCD_LowerSegments(lowerCharSegments);
-         sl_udelay_wait(100000);
-      }
-   }
-
-   // Turn on all segments one-by-one
-   // All the previous segments are left turned on
-   // Using dedicated (bit field) values
-   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_LOWER_CHARS; p++) {
-      lowerCharSegments[p].a = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].b = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].c = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].d = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].e = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].f = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].g = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].h = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].j = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].k = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].m = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].n = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].p = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-
-      lowerCharSegments[p].q = 1;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-      sl_udelay_wait(100000);
-   }
-
-   // Clear all segments
-   for (uint8_t p = 0; p < SEGMENT_LCD_NUM_OF_LOWER_CHARS; p++) {
-      lowerCharSegments[p].raw = 0;
-      SegmentLCD_LowerSegments(lowerCharSegments);
-   }
-}
-
-

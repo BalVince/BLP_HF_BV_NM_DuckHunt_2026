@@ -13,8 +13,9 @@
 #define NUM_DIGITS              4
 #endif
 
-#include "segmentlcd_own.h"
 #include "segmentlcd.h"
+#include "segmentlcd_own.h"
+#include "display_engine.h"
 #include "em_lcd.h"
 #include <string.h>
 
@@ -354,6 +355,7 @@ void LCD_IRQHandler(void) {
   LCD_IntClear(flags);
 
   if (flags & LCD_IF_FC) {
+      DisplayEngine_OnFrameTick();                                              // Sets displayData.frameTickPending in display_engine
       if (s_framesRemaining > 0) {
           s_framesRemaining--;
       }
