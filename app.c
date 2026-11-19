@@ -54,12 +54,6 @@
 #include "segmentlcd.h"
 
 /*
- * "sl_udelay.h" is used only by the demo functions to slow things down.
- * Otherwise it is not required to use the SegmentLCD driver extension.
- */
-#include <sl_udelay.h>
-
-/*
  * Header for the capacitive sensor
  */
 #include "caplesense.h"
@@ -114,41 +108,17 @@ static volatile bool btn1 = false;
  * Function definitions
  ******************************************************************************/
 
-
-/***************************************************************************//**
- * @brief SysTick_Handler
- *   Interrupt Service Routine for system tick counter
- * @note
- *   No wrap around protection
- ******************************************************************************/
-void SysTick_Handler(void)
-{
-  msTicks++;       /* increment counter necessary in Delay()*/
-}
-
-/***************************************************************************//**
- * @brief Delays number of msTick Systicks (typically 1 ms)
- * @param dlyTicks Number of ticks to delay
- ******************************************************************************/
-void Delay(uint32_t dlyTicks)
-{
-  uint32_t curTicks;
-
-  curTicks = msTicks;
-  while ((msTicks - curTicks) < dlyTicks) ;
-}
-
 /* Reusable message "instances" */
 static const RollingText_t msgGreeting = {
   .text = "DUCK HUNT",
-  .displayFrames = 6,
+  .displayFrames = 7,
   .blankFrames = 1,
-  .loop = true
+  .loop = false
 };
 
 static const RollingText_t testPattern = {
   .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ",
-  .displayFrames = 8,
+  .displayFrames = 7,
   .blankFrames = 1,
   .loop = true
 };
@@ -163,18 +133,12 @@ void app_init(void)
 
   CAPLESENSE_Init(false);
 
-  /* Setup SysTick Timer for 1 msec interrupts  */
-  if (SysTick_Config(CMU_ClockFreqGet(cmuClock_CORE)/1000)) {
-    while (1) ;
-  }
+  /* Enable LCD frame counter and interrupt */
+  SegmentLCD_FrameCounterEnable(true);
 
-  // SegmentLCD_RollingWriteStart(&testPattern);
+  SegmentLCD_BannerStart(8);
 
-  /* test code for the display_engine */
-  DisplayEngine_Init();
-  DisplayEngine_SetDifficulty(DIFF_EXTREME);
-  srand(msTicks);
-  DisplayEngine_SpawnDuck(rand() % 7);
+  SegmentLCD_RollingWriteStart(&msgGreeting);
 }
 
 
@@ -183,26 +147,17 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
-  //SegmentLCD_RollingProcess();
+  SegmentLCD_RollingProcess();
 
-  /* test code for the display_engine */
-  sliderPos = CAPLESENSE_getSliderPosition();
-  if (sliderPos >= 0) {
-      DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
-  }
-  if (btn0) {
-      btn0 = false;
-      DisplayEngine_TriggerShot();
+  /* Advance Gecko blink only once per ~32 Hz LCD frame tick */
+  if (SegmentLCD_ConsumeFrameTick()) {
+      SegmentLCD_BannerProcess();
   }
 
-  DisplayEngine_ProcessTick();
-  DisplayEngine_Render();
-
-  if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
-      DisplayEngine_SpawnDuck(rand() % 7);
+  /* Turn off EFM32 and Gecko only AFTER the one-time greeting finishes */
+  if (!SegmentLCD_IsRolling()) {
+      SegmentLCD_BannerStop();
   }
-
-  //EMU_EnterEM1(true);
 }
 
 
