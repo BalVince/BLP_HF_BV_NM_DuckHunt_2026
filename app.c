@@ -139,6 +139,13 @@ static const RollingText_t testPattern = {
   .loop = true
 };
 
+static const RollingText_t msgEnd = {
+  .text = "END",
+  .displayFrames = 7,
+  .blankFrames = 1,
+  .loop = false
+};
+
 /***************************************************************************//**
  * Initialize application.
  ******************************************************************************/
@@ -158,8 +165,6 @@ void app_init(void)
   SegmentLCD_RollingWriteStart(&msgGreeting);
 }
 
-
-}
 /***************************************************************************//**
  * App ticking function.
  ******************************************************************************/
@@ -168,26 +173,62 @@ void app_process_action(void)
   switch(DuckHuntMenuPointer) {
     case MENU_WELCOME:
       // Call welcome screen functions, if it ends, set DuckHuntMenuPointer to MENU_SETDIFF
-            SegmentLCD_RollingProcess();
+      SegmentLCD_RollingProcess();
 
-        /* Advance Gecko blink only once per ~32 Hz LCD frame tick */
-        if (SegmentLCD_ConsumeFrameTick()) {
-            SegmentLCD_BannerProcess();
-        }
+      /* Advance Gecko blink only once per ~32 Hz LCD frame tick */
+      if (SegmentLCD_ConsumeFrameTick()) {
+          SegmentLCD_BannerProcess();
+      }
 
-        /* Turn off EFM32 and Gecko only AFTER the one-time greeting finishes */
-        if (!SegmentLCD_IsRolling()) {
-            SegmentLCD_BannerStop();
-        } 
+      /* Turn off EFM32 and Gecko only AFTER the one-time greeting finishes */
+      if (!SegmentLCD_IsRolling()) {
+          SegmentLCD_BannerStop();
+          DuckHuntMenuPointer = MENU_SETDIFF;
+      }
       break;
     case MENU_SETDIFF:
       // Call setdiff functions, if user choose diff, set DuckHuntMenuPointer to MENU_INGAME
+
+      /* TODO pool lesense based on SegmentLCD_ConsumeFrameTick() */
+      if (SegmentLCD_ConsumeFrameTick()) {
+          // TODO
+          DisplayEngine_SetDifficulty(DIFF_MEDIUM); // set based on lesense
+      }
+
+      if(btn1) {
+          DuckHuntMenuPointer = MENU_INGAME;
+          DisplayEngine_Init();
+          btn1 = false;
+      }
       break;
     case MENU_INGAME:
       // Call ingame functions, if the game ends, set DuckHuntMenuPointer to MENU_ENDGAME
+      if (SegmentLCD_ConsumeFrameTick()) {
+          sliderPos = CAPLESENSE_getSliderPosition();
+          if (sliderPos >= 0) {
+              DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
+          }
+      }
+      if (btn0) {
+            DisplayEngine_TriggerShot();
+            btn0 = false;
+        }
+
+      DisplayEngine_ProcessTick();
+      DisplayEngine_Render();
+
+      if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
+          DisplayEngine_SpawnDuck(xorShift32_Rand() % 7);
+      }
+
+      if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() == 25) {
+          DuckHuntMenuPointer = MENU_ENDGAME;
+          SegmentLCD_RollingWriteStart(&msgEnd);
+      }
       break;
     case MENU_ENDGAME:
       // Call endgame functions, if user interacts, set DuckHuntMenuPointer to MENU_SETDIFF
+      SegmentLCD_RollingProcess();
       break;
   }
   
