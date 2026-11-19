@@ -16,16 +16,31 @@
  *****************************************************************************/
 typedef struct {
   const char  *text;
-  uint32_t    displayFrames;
+  uint32_t    displayFrames;                                                    // The LCD framerate is ~32 Hz
   uint32_t    blankFrames;
   bool        loop;
 } RollingText_t;
 
+/**************************************************************************//**
+ * @brief Start rolling text using a RollingText_t configuration struct
+ * @param msg Pointer to RollingText_t configuration instance
+ * @warning Max text length of 242 chars!
+ *****************************************************************************/
 void SegmentLCD_RollingWriteStart(const RollingText_t *msg);
-void SegmentLCD_RollingProcess(void);
-void SegmentLCD_RollingStop(void);
-bool SegmentLCD_IsRolling(void);
 
-//void SegmentLCD_RollingWrite(const char *string, uint32_t delay);
+/**************************************************************************//**
+ * @brief Advance the rolling text state machine (call in main loop)
+ *****************************************************************************/
+void SegmentLCD_RollingProcess(void);
+
+/**************************************************************************//**
+ * @brief Stop rolling text and disable the LCD Frame Counter interrupt
+ *****************************************************************************/
+void SegmentLCD_RollingStop(void);
+
+/**************************************************************************//**
+ * @brief Function for checking if the rolling write is currently running or in idle
+ *****************************************************************************/
+bool SegmentLCD_IsRolling(void);
 
 #endif /* SEGMENTLCD_OWN_H_ */

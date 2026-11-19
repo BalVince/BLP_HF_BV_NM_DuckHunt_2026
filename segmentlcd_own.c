@@ -6,21 +6,20 @@
  */
 
 #ifndef ALPHA_DIGITS
-#define ALPHA_DIGITS            7
+#define ALPHA_DIGITS            7                                               // The number of 14-segment display segments
 #endif
 
 #ifndef NUM_DIGITS
-#define NUM_DIGITS              4
+#define NUM_DIGITS              4                                               // The number of 7-segment display segments
 #endif
 
-#include "segmentlcd_own.h"
 #include "segmentlcd.h"
+#include "segmentlcd_own.h"
+#include "display_engine.h"
 #include "em_lcd.h"
 #include <string.h>
 
-#include "sl_udelay.h"
-
-#define ROLLING_MAX_LEN         100
+#define ROLLING_MAX_LEN         242                                             // Max length of rolling text (MAX 242!!!)
 
 
 /**************************************************************************//**
@@ -281,9 +280,9 @@ typedef enum {
 } RollingState_t;
 
 static char               s_textBuf[ROLLING_MAX_LEN +1];
-static int                s_strLen          = 0;
-static int                s_stepIndex       = 0;
-static int                s_totalSteps      = 0;
+static uint8_t            s_strLen          = 0;
+static uint8_t            s_stepIndex       = 0;
+static uint8_t            s_totalSteps      = 0;
 static uint32_t           s_displayFrames   = 0;
 static uint32_t           s_blankFrames     = 1;
 static bool               s_loop            = false;
@@ -293,6 +292,7 @@ static RollingState_t     s_state           = ROLL_STATE_IDLE;
 
 /**************************************************************************//**
  * @brief Draw a single shifted frame of s_textBuf onto the LCD
+ * @param stepIndex Indicating the "first" character to print (including the 6 leading spaces)
  *****************************************************************************/
 static void drawRollingStep(int stepIndex){
   uint16_t bitfield;
@@ -354,90 +354,16 @@ void LCD_IRQHandler(void) {
   LCD_IntClear(flags);
 
   if (flags & LCD_IF_FC) {
-      if (s_framesRemaining > 0) {
-          s_framesRemaining--;
-      }
-      if (s_framesRemaining == 0) {
-          s_tickPending = true;
+      DisplayEngine_OnFrameTick();                                              // Sets displayData.frameTickPending in display_engine
+      if (s_state != ROLL_STATE_IDLE) {
+          if (s_framesRemaining > 0) {
+              s_framesRemaining--;
+          }
+          if (s_framesRemaining == 0) {
+              s_tickPending = true;
+          }
       }
   }
-}
-
-/**************************************************************************//**
- * @brief Write rolling text on LCD display
- * @param string Text string to show on display
- * @param delay Delay in microseconds between rolling steps
- *****************************************************************************/
-void SegmentLCD_RollingWrite(const char *string, uint32_t delay)
-{
-  int      data, length, index, loopIndex;
-  uint16_t bitfield;
-  uint32_t com, bit;
-  int      i;
-
-  length = strlen(string);                                                      // Calculating input string length
-  index  = 0;
-  loopIndex = 0;
-
-  char rollingString[length + 6 + 1];                                           // String for the input string extended with "000000" in the front
-  memset(rollingString, ' ', 6);                                                // Fill first 6 bytes with spaces
-  memcpy(rollingString + 6, string, length + 1);                                // Copy string + '\0'
-
-  length += 6;                                                                  // Setting the length to correspond with rollingString
-
-  const char *rollingString_ptr = rollingString;                                // Pointer for string rolling
-  const char *rollingStringTemp = rollingString;                                // Temporary pointer for character printing
-
-  for (loopIndex = 0; loopIndex < length+1; loopIndex++) {
-      /* If an update is in progress we must block, or there might be tearing */
-      LCD_SyncBusyDelay(0xFFFFFFFF);
-
-      /* Freeze LCD to avoid partial updates */
-      LCD_FreezeEnable(true);
-
-      /* Turn all segments off */
-      SegmentLCD_AlphaNumberOff();
-
-      /* Fill out all characters on display */
-      for (index = 0; index < ALPHA_DIGITS; index++) {
-          if (index < length) {
-              data = (int) *rollingStringTemp;
-          } else {       /* Padding with space */
-              data = 0x20; /* SPACE */
-          }
-          /* Defined letters currently starts at "SPACE" - ASCII 0x20; */
-          data = data - 0x20;
-          /* Get font for this letter */
-          bitfield = Segment_Alphabet[data];
-
-          for (i = 0; i < 14; i++) {
-              bit = EFM_Display.Text[index].bit[i];
-              com = EFM_Display.Text[index].com[i];
-
-              if (bitfield & (1 << i)) {
-                  /* Turn on segment */
-                  LCD_SegmentSet(com, bit, true);
-              }
-          }
-          rollingStringTemp++;
-      }
-      /* Enable update */
-      LCD_FreezeEnable(false);
-
-      #if defined(_SILICON_LABS_32B_SERIES_1)
-            /* Evaluating the updated display contents and switching charge
-                       redistribution ON or OFF accordingly (only if dynamic change is enabled) */
-            if (dynamicChgRedistEnabled) {
-                SegmentLCD_updateCHGRDST();
-            }
-      #endif
-
-      rollingString_ptr++;
-      rollingStringTemp = rollingString_ptr;
-
-      sl_udelay_wait(delay);
-  }
-
 }
 
 /**************************************************************************//**
@@ -471,7 +397,7 @@ void SegmentLCD_RollingWriteStart(const RollingText_t *msg) {
   /* Configure LCD Frame Counter to fire once per LCD frame (top = 0 -> FCTOP + 1 = 1 frame) */
   LCD_FrameCountInit_TypeDef fcInit = {
       .enable   = true,
-      .top      = 0,                                                            // ???
+      .top      = 0,
       .prescale = lcdFCPrescDiv1
   };
   LCD_FrameCountInit(&fcInit);
