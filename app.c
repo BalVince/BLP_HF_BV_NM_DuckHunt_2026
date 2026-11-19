@@ -110,33 +110,13 @@ int sliderDownsc = 0, sliderDownscOld = 0;
 static volatile bool btn0 = false;
 static volatile bool btn1 = false;
 
+
+/* LCD interrupt flag */
+static volatile bool appFrameTick;
+
 /***************************************************************************//**
  * Function definitions
  ******************************************************************************/
-
-
-/***************************************************************************//**
- * @brief SysTick_Handler
- *   Interrupt Service Routine for system tick counter
- * @note
- *   No wrap around protection
- ******************************************************************************/
-void SysTick_Handler(void)
-{
-  msTicks++;       /* increment counter necessary in Delay()*/
-}
-
-/***************************************************************************//**
- * @brief Delays number of msTick Systicks (typically 1 ms)
- * @param dlyTicks Number of ticks to delay
- ******************************************************************************/
-void Delay(uint32_t dlyTicks)
-{
-  uint32_t curTicks;
-
-  curTicks = msTicks;
-  while ((msTicks - curTicks) < dlyTicks) ;
-}
 
 /* Reusable message "instances" */
 static const RollingText_t msgGreeting = {
@@ -148,8 +128,8 @@ static const RollingText_t msgGreeting = {
 
 static const RollingText_t testPattern = {
   .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ",
-  .displayFrames = 8,
-  .blankFrames = 1,
+  .displayFrames = 7,
+  .blankFrames = 2,
   .loop = true
 };
 
@@ -163,18 +143,10 @@ void app_init(void)
 
   CAPLESENSE_Init(false);
 
-  /* Setup SysTick Timer for 1 msec interrupts  */
-  if (SysTick_Config(CMU_ClockFreqGet(cmuClock_CORE)/1000)) {
-    while (1) ;
-  }
+  /* Enable LCD frame counter and interrupt */
+  SegmentLCD_FrameCounterEnable(true);
 
-  // SegmentLCD_RollingWriteStart(&testPattern);
-
-  /* test code for the display_engine */
-  DisplayEngine_Init();
-  DisplayEngine_SetDifficulty(DIFF_EXTREME);
-  srand(msTicks);
-  DisplayEngine_SpawnDuck(rand() % 7);
+  SegmentLCD_RollingWriteStart(&testPattern);
 }
 
 
@@ -183,26 +155,7 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
-  //SegmentLCD_RollingProcess();
-
-  /* test code for the display_engine */
-  sliderPos = CAPLESENSE_getSliderPosition();
-  if (sliderPos >= 0) {
-      DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
-  }
-  if (btn0) {
-      btn0 = false;
-      DisplayEngine_TriggerShot();
-  }
-
-  DisplayEngine_ProcessTick();
-  DisplayEngine_Render();
-
-  if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
-      DisplayEngine_SpawnDuck(rand() % 7);
-  }
-
-  //EMU_EnterEM1(true);
+  SegmentLCD_RollingProcess();
 }
 
 

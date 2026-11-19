@@ -43,4 +43,14 @@ void SegmentLCD_RollingStop(void);
  *****************************************************************************/
 bool SegmentLCD_IsRolling(void);
 
+/**************************************************************************//**
+ * @brief Getter function for s_appFrameTick, also does a reset on the flag if true
+ *****************************************************************************/
+bool SegmentLCD_ConsumeFrameTick(void);
+
+/**************************************************************************//**
+ * @brief Function to enable/disable LCD frame counter and interrupt
+ *****************************************************************************/
+void SegmentLCD_FrameCounterEnable(bool enable);
+
 #endif /* SEGMENTLCD_OWN_H_ */
