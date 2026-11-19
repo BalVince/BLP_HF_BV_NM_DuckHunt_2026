@@ -54,12 +54,6 @@
 #include "segmentlcd.h"
 
 /*
- * "sl_udelay.h" is used only by the demo functions to slow things down.
- * Otherwise it is not required to use the SegmentLCD driver extension.
- */
-#include <sl_udelay.h>
-
-/*
  * Header for the capacitive sensor
  */
 #include "caplesense.h"
@@ -130,41 +124,17 @@ enum DuckHuntMenuPoints {         // enum constants for menu points
  * Function definitions
  ******************************************************************************/
 
-
-/***************************************************************************//**
- * @brief SysTick_Handler
- *   Interrupt Service Routine for system tick counter
- * @note
- *   No wrap around protection
- ******************************************************************************/
-void SysTick_Handler(void)
-{
-  msTicks++;       /* increment counter necessary in Delay()*/
-}
-
-/***************************************************************************//**
- * @brief Delays number of msTick Systicks (typically 1 ms)
- * @param dlyTicks Number of ticks to delay
- ******************************************************************************/
-void Delay(uint32_t dlyTicks)
-{
-  uint32_t curTicks;
-
-  curTicks = msTicks;
-  while ((msTicks - curTicks) < dlyTicks) ;
-}
-
 /* Reusable message "instances" */
 static const RollingText_t msgGreeting = {
   .text = "DUCK HUNT",
-  .displayFrames = 6,
+  .displayFrames = 7,
   .blankFrames = 1,
-  .loop = true
+  .loop = false
 };
 
 static const RollingText_t testPattern = {
   .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ",
-  .displayFrames = 8,
+  .displayFrames = 7,
   .blankFrames = 1,
   .loop = true
 };
@@ -180,6 +150,13 @@ void app_init(void)
   CAPLESENSE_Init(false);
 
 
+  /* Enable LCD frame counter and interrupt */
+  SegmentLCD_FrameCounterEnable(true);
+
+  SegmentLCD_BannerStart(8);
+
+  SegmentLCD_RollingWriteStart(&msgGreeting);
+}
 
 
 }
@@ -191,6 +168,17 @@ void app_process_action(void)
   switch(DuckHuntMenuPointer) {
     case MENU_WELCOME:
       // Call welcome screen functions, if it ends, set DuckHuntMenuPointer to MENU_SETDIFF
+            SegmentLCD_RollingProcess();
+
+        /* Advance Gecko blink only once per ~32 Hz LCD frame tick */
+        if (SegmentLCD_ConsumeFrameTick()) {
+            SegmentLCD_BannerProcess();
+        }
+
+        /* Turn off EFM32 and Gecko only AFTER the one-time greeting finishes */
+        if (!SegmentLCD_IsRolling()) {
+            SegmentLCD_BannerStop();
+        } 
       break;
     case MENU_SETDIFF:
       // Call setdiff functions, if user choose diff, set DuckHuntMenuPointer to MENU_INGAME
@@ -202,6 +190,7 @@ void app_process_action(void)
       // Call endgame functions, if user interacts, set DuckHuntMenuPointer to MENU_SETDIFF
       break;
   }
+  
 }
 
 

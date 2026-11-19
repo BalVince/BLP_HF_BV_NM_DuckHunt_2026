@@ -88,19 +88,7 @@ void DisplayEngine_Init(void) {
    /* Turning the upper ":" symbol on */
    SegmentLCD_Symbol(LCD_SYMBOL_COL10, true);
 
-   /* Configure the LCD Frame Counter to generate a 1-frame (~32 Hz) interrupt */
-     LCD_FrameCountInit_TypeDef fcInit = {
-       .enable   = true,
-       .top      = 0,
-       .prescale = lcdFCPrescDiv1
-     };
-     LCD_FrameCountInit(&fcInit);
-
-     /* Clear any stale flag and enable the Frame Counter interrupt in the LCD and NVIC */
-     LCD_IntClear(LCD_IF_FC);
-     LCD_IntEnable(LCD_IF_FC);
-     NVIC_ClearPendingIRQ(LCD_IRQn);
-     NVIC_EnableIRQ(LCD_IRQn);
+   SegmentLCD_FrameCounterEnable(true);
 }
 
 /**************************************************************************//**

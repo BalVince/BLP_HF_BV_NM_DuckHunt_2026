@@ -43,4 +43,31 @@ void SegmentLCD_RollingStop(void);
  *****************************************************************************/
 bool SegmentLCD_IsRolling(void);
 
+/**************************************************************************//**
+ * @brief Getter function for s_appFrameTick, also does a reset on the flag if true
+ *****************************************************************************/
+bool SegmentLCD_ConsumeFrameTick(void);
+
+/**************************************************************************//**
+ * @brief Function to enable/disable LCD frame counter and interrupt
+ *****************************************************************************/
+void SegmentLCD_FrameCounterEnable(bool enable);
+
+/**************************************************************************//**
+ * @brief Function to enable EFM32 banner and flashing Gecko
+ * @warning When used simultaneously with RollingWrtie to sync the Geckos flashing interval with teh text blinkrFames must equal displayFrames + blankFrames
+ *****************************************************************************/
+void SegmentLCD_BannerStart(uint32_t blinkFrames);
+
+/**************************************************************************//**
+ * @brief Advance the Gecko flashing step
+ *****************************************************************************/
+void SegmentLCD_BannerProcess(void);
+
+/**************************************************************************//**
+ * @brief Function to disable EFM32 banner and flashing Gecko
+ *****************************************************************************/
+void SegmentLCD_BannerStop(void);
+
+
 #endif /* SEGMENTLCD_OWN_H_ */
