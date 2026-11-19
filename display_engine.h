@@ -30,18 +30,32 @@ typedef enum {
 } DuckState_t;
 
 /**************************************************************************//**
+ * @brief Enum for game difficulty
+ *****************************************************************************/
+typedef enum {
+  DIFF_BEGINNER = 5,
+  DIFF_EASY     = 4,
+  DIFF_MEDIUM   = 3,
+  DIFF_HARD     = 2,
+  DIFF_EXTREME  = 1
+} Difficulty_t;
+
+/**************************************************************************//**
  * @brief Struct for storing game display data
  *****************************************************************************/
 typedef struct {
+  Difficulty_t  difficulty;
   uint8_t       hunterCol;
   uint8_t       duckCol;
   uint8_t       shotCol;
   ShotPhase_t   shotPhase;
   uint16_t      shotFrameTimer;
-  uint16_t       shotFrameLength;
+  uint16_t      shotFrameLength;
   DuckState_t   duckState;
   bool          duckVisable;
-  uint16_t       duckFrameTimer;
+  uint8_t       duckLifetime;
+  uint8_t       baseDuckLifetime;
+  uint16_t      duckFrameTimer;
   uint8_t       blinkToggles;
   uint8_t       blinkTogglesRemaining;
   uint8_t       blinkFrameLength;
@@ -96,18 +110,23 @@ void DisplayEngine_TriggerShot(void);
 /**************************************************************************//**
  * @brief Function to spawn a Duck
  * @param col The column to spawn the Duck in
- * @param lifetimeFrames The game frames the Duck will be shown on display.
  *****************************************************************************/
-void DisplayEngine_SpawnDuck(uint8_t col, uint16_t lifetimeFrames);
+void DisplayEngine_SpawnDuck(uint8_t col);
 
 /**************************************************************************//**
- * @brief Getter function for duck hidden state
+ * @brief Getter function for Duck hidden state
  *****************************************************************************/
 bool DisplayEngine_IsDuckHidden(void);
 
 /**************************************************************************//**
- * @brief Getter function for spawned duck count
+ * @brief Getter function for spawned Duck count
  *****************************************************************************/
 uint8_t DisplayEngine_GetDucksSpawned(void);
+
+/**************************************************************************//**
+ * @brief Setter function for Duck difficulty
+ * @param difficulty Difficulty level
+ *****************************************************************************/
+void DisplayEngine_SetDifficulty(Difficulty_t difficulty);
 
 #endif /* DISPLAY_ENGINE_H_ */

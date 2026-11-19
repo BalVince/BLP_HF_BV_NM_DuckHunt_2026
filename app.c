@@ -172,8 +172,9 @@ void app_init(void)
 
   /* test code for the display_engine */
   DisplayEngine_Init();
+  DisplayEngine_SetDifficulty(DIFF_EXTREME);
   srand(msTicks);
-  DisplayEngine_SpawnDuck(rand() % 7, 64);
+  DisplayEngine_SpawnDuck(rand() % 7);
 }
 
 
@@ -198,7 +199,7 @@ void app_process_action(void)
   DisplayEngine_Render();
 
   if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
-      DisplayEngine_SpawnDuck(rand() % 7, 64);
+      DisplayEngine_SpawnDuck(rand() % 7);
   }
 
   //EMU_EnterEM1(true);

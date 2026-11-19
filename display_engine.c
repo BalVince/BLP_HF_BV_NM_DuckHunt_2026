@@ -55,6 +55,7 @@ uint8_t DisplayEngine_GetDucksSpawned(void) {
  * @brief Function to initialize the displayData structure, display and the LCD interrupt handling
  *****************************************************************************/
 void DisplayEngine_Init(void) {
+   displayData.difficulty             = DIFF_BEGINNER;
    displayData.hunterCol              = 3;
    displayData.duckCol                = 0;
    displayData.shotCol                = 0;
@@ -63,13 +64,15 @@ void DisplayEngine_Init(void) {
    displayData.shotFrameLength        = 3;
    displayData.duckState              = DUCK_HIDDEN;
    displayData.duckVisable            = false;
+   displayData.duckLifetime           = 20;
+   displayData.baseDuckLifetime       = 20;
    displayData.duckFrameTimer         = 0;
    displayData.blinkTogglesRemaining  = 0;
    displayData.blinkToggles           = 6;
    displayData.blinkFrameLength       = 3;
    displayData.cooldownSteps          = 8;
    displayData.cooldownLength         = 8;
-   displayData.cooldownFrameTimer     = 0;
+   displayData.cooldownFrameTimer     = 1;                                      // Preventing underflow
    displayData.cooldownFrameLength    = 3;
    displayData.ducksSpawned           = 0;
    displayData.ducksShot              = 0;
@@ -142,7 +145,7 @@ void DisplayEngine_TriggerShot(void) {
  * @param col The column to spawn the Duck in (0..6)
  * @param lifetimeFrames The game frames the Duck will be shown on display.
  *****************************************************************************/
-void DisplayEngine_SpawnDuck(uint8_t col, uint16_t lifetimeFrames) {
+void DisplayEngine_SpawnDuck(uint8_t col) {
   if (6 < col) {
       col = 6;
   }
@@ -151,7 +154,7 @@ void DisplayEngine_SpawnDuck(uint8_t col, uint16_t lifetimeFrames) {
   displayData.duckCol = col;
   displayData.duckState = DUCK_ACTIVE;
   displayData.duckVisable = true;
-  displayData.duckFrameTimer = lifetimeFrames;
+  displayData.duckFrameTimer = displayData.baseDuckLifetime * displayData.difficulty;
   displayData.lowerDirty = true;
   displayData.scoreDirty = true;
 }
@@ -320,4 +323,18 @@ void DisplayEngine_Render(void) {
  *****************************************************************************/
 void DisplayEngine_OnFrameTick(void) {
   displayData.frameTickPending = true;
+}
+
+/**************************************************************************//**
+ * @brief Setter function for Duck difficulty
+ * @param difficulty Difficulty level
+ *****************************************************************************/
+void DisplayEngine_SetDifficulty(Difficulty_t difficulty) {
+  displayData.difficulty = difficulty;
+  if (displayData.difficulty < DIFF_EXTREME) {                                  // DIFF_EXTREME is the lowest value
+      displayData.difficulty = DIFF_EXTREME;
+  }
+  if (DIFF_BEGINNER < displayData.difficulty) {                                 // DIFF_BEGINNER is the highest value
+      displayData.difficulty = DIFF_BEGINNER;
+  }
 }
