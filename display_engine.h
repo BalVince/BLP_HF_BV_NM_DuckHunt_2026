@@ -54,6 +54,10 @@ typedef struct {
   bool          lowerDirty;
   bool          ringDirty;
   bool          scoreDirty;
+  bool          padlockDirty;
+  bool          padlockVisable;
+  uint8_t       padlockBlinkTimer;
+  uint8_t       padlockTogglesRemaining;
   volatile bool frameTickPending;
 } DisplayData_t;
 

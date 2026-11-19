@@ -76,6 +76,10 @@ void DisplayEngine_Init(void) {
    displayData.lowerDirty             = true;
    displayData.ringDirty              = true;
    displayData.scoreDirty             = true;
+   displayData.padlockDirty           = true;
+   displayData.padlockVisable         = false;
+   displayData.padlockBlinkTimer      = 0;
+   displayData.padlockTogglesRemaining= 0;
    displayData.frameTickPending       = false;
 
    /* Turning the upper ":" symbol on */
@@ -115,7 +119,12 @@ void DisplayEngine_SetHunterPos(uint8_t col) {
  * @brief Trigger shot if cooldown is complete
  *****************************************************************************/
 void DisplayEngine_TriggerShot(void) {
-  if (displayData.cooldownSteps != 8 || displayData.shotPhase != SHOT_IDLE) {
+  /* Flashing the padlock icon if the shot isn't ready yet */
+  if (displayData.cooldownSteps < 8 || displayData.shotPhase != SHOT_IDLE) {
+      displayData.padlockVisable = true;
+      displayData.padlockTogglesRemaining = 6;
+      displayData.padlockBlinkTimer = 3;
+      displayData.padlockDirty = true;
       return;
   }
 
@@ -163,7 +172,7 @@ if (!displayData.frameTickPending) {                                            
           displayData.shotFrameTimer--;
       }
 
-      /* Updating shot phase and state if its time to */
+      /* Updating Shot*/
       if (displayData.shotFrameTimer == 0) {
           switch (displayData.shotPhase) {
               case SHOT_LOWER:
@@ -190,6 +199,7 @@ if (!displayData.frameTickPending) {                                            
       }
   }
 
+  /* Updating duck*/
   switch (displayData.duckState) {
     case DUCK_ACTIVE:
       displayData.duckFrameTimer--;
@@ -216,6 +226,7 @@ if (!displayData.frameTickPending) {                                            
       break;
   }
 
+  /* Updating cooldown */
   if (displayData.cooldownSteps < displayData.cooldownLength) {
       displayData.cooldownFrameTimer--;
 
@@ -226,6 +237,20 @@ if (!displayData.frameTickPending) {                                            
       }
   }
 
+  /* Updating padlock */
+  if (0 < displayData.padlockTogglesRemaining) {
+      displayData.padlockBlinkTimer--;
+      if (displayData.padlockBlinkTimer == 0) {
+          displayData.padlockVisable = !displayData.padlockVisable;
+          displayData.padlockTogglesRemaining--;
+          displayData.padlockBlinkTimer = 3;
+          displayData.padlockDirty = true;
+      }
+  }
+  if (displayData.padlockTogglesRemaining == 0) {
+      displayData.padlockVisable = false;
+  }
+
 }
 
 /**************************************************************************//**
@@ -234,7 +259,7 @@ if (!displayData.frameTickPending) {                                            
 void DisplayEngine_Render(void) {
   int i = 0;
 
-  /* If something changed in the gamefield rendering the new gamefield */
+  /* Render gamefield */
   if (displayData.lowerDirty) {
       /* resetting temporary display buffer array */
       for (i = 0; i < 7; i++) {
@@ -261,7 +286,7 @@ void DisplayEngine_Render(void) {
       displayData.lowerDirty = false;
   }
 
-  /* If the cooldown ring changed displaying new cooldown ring */
+  /* Render cooldown ring */
   if (displayData.ringDirty) {
       for (i = 0; i < 8; i++) {                                                 // Cycling through the 8 circle segments and setting them
         SegmentLCD_ARing(i, i < displayData.cooldownSteps);
@@ -269,7 +294,7 @@ void DisplayEngine_Render(void) {
       displayData.ringDirty = false;
   }
 
-  /* If the score changed displaying new scores*/
+  /* Render scores */
   if (displayData.scoreDirty) {
       /* Writing new score to temporary buffer */
       upperBuf[0].raw = Segment_Numbers[displayData.ducksShot % 10];
@@ -280,6 +305,13 @@ void DisplayEngine_Render(void) {
       SegmentLCD_UpperSegments(upperBuf);
 
       displayData.scoreDirty = false;
+  }
+
+  /* Render padlock */
+  if (displayData.padlockDirty) {
+      SegmentLCD_Symbol(LCD_SYMBOL_PAD0, displayData.padlockVisable);           // Setting padlock body
+      SegmentLCD_Symbol(LCD_SYMBOL_PAD1, displayData.padlockVisable);           // Setting padlock shackle
+      displayData.padlockDirty = false;
   }
 }
 
