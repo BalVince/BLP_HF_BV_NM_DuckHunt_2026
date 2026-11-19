@@ -33,7 +33,7 @@ typedef enum {
  * @brief Enum for game difficulty
  *****************************************************************************/
 typedef enum {
-  DIFF_BEGINNER = 5,
+  DIFF_ROOKIE   = 5,
   DIFF_EASY     = 4,
   DIFF_MEDIUM   = 3,
   DIFF_HARD     = 2,
@@ -128,5 +128,10 @@ uint8_t DisplayEngine_GetDucksSpawned(void);
  * @param difficulty Difficulty level
  *****************************************************************************/
 void DisplayEngine_SetDifficulty(Difficulty_t difficulty);
+
+/**************************************************************************//**
+ * @brief Render the difficulty chooser (call after DisplayEngine_ProcessTick() in the main loop)
+ *****************************************************************************/
+void DisplayEngine_Difficulty(void);
 
 #endif /* DISPLAY_ENGINE_H_ */

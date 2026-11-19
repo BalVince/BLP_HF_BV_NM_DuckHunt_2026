@@ -78,6 +78,7 @@
 
 #include "segmentlcd_own.h"
 #include "display_engine.h"
+
 #include <stdlib.h>
 
 /***************************************************************************//**
@@ -94,7 +95,6 @@ SegmentLCD_UpperCharSegments_TypeDef upperCharSegments[SEGMENT_LCD_NUM_OF_UPPER_
 SegmentLCD_LowerCharSegments_TypeDef lowerCharSegments[SEGMENT_LCD_NUM_OF_LOWER_CHARS];
 
 
-volatile uint32_t msTicks; /* counts 1ms timeTicks */
 int sliderPos;
 int sliderDownsc = 0, sliderDownscOld = 0;
 
@@ -120,9 +120,30 @@ enum DuckHuntMenuPoints {         // enum constants for menu points
   MENU_ENDGAME
 };
 
+/*
+ * DuckHunt difficulty variable
+ */
+uint8_t DuckHuntDifficulty = 5;
+
 /***************************************************************************//**
  * Function definitions
  ******************************************************************************/
+
+/***************************************************************************//**
+ * Setup silence SysTick timer for counting
+ ******************************************************************************/
+
+/***************************************************************************//**
+ * @brief SysTick_Counter_Init
+ *   Setup SysTick, for general counting without interrupt.
+ ******************************************************************************/
+void SysTick_Counter_Init(void)
+{
+  SysTick->LOAD = 0x00FFFFFFu; // Load the maximum 24 bits
+  SysTick->VAL  = 0u;          // Reset timer
+  SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_ENABLE_Msk; // Enable counting on full speed
+}
+
 
 /* Reusable message "instances" */
 static const RollingText_t msgGreeting = {
@@ -131,19 +152,19 @@ static const RollingText_t msgGreeting = {
   .blankFrames = 1,
   .loop = false
 };
-
+/**
 static const RollingText_t testPattern = {
   .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ",
   .displayFrames = 7,
   .blankFrames = 1,
   .loop = true
 };
-
+*/
 static const RollingText_t msgEnd = {
-  .text = "END",
+  .text = "HUNT IS OVER",
   .displayFrames = 7,
   .blankFrames = 1,
-  .loop = false
+  .loop = true
 };
 
 /***************************************************************************//**
@@ -156,6 +177,8 @@ void app_init(void)
 
   CAPLESENSE_Init(false);
 
+  /* Enable SysTick without interrupt, to count silently */
+  SysTick_Counter_Init();
 
   /* Enable LCD frame counter and interrupt */
   SegmentLCD_FrameCounterEnable(true);
@@ -163,6 +186,7 @@ void app_init(void)
   SegmentLCD_BannerStart(8);
 
   SegmentLCD_RollingWriteStart(&msgGreeting);
+
 }
 
 /***************************************************************************//**
@@ -170,9 +194,10 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
+  // -------------------------- MENU SWITCH ------------------------------------
   switch(DuckHuntMenuPointer) {
-    case MENU_WELCOME:
-      // Call welcome screen functions, if it ends, set DuckHuntMenuPointer to MENU_SETDIFF
+    case MENU_WELCOME: // ---------------- MENU_WELCOME ------------------------
+
       SegmentLCD_RollingProcess();
 
       /* Advance Gecko blink only once per ~32 Hz LCD frame tick */
@@ -185,24 +210,47 @@ void app_process_action(void)
           SegmentLCD_BannerStop();
           DuckHuntMenuPointer = MENU_SETDIFF;
       }
-      break;
-    case MENU_SETDIFF:
-      // Call setdiff functions, if user choose diff, set DuckHuntMenuPointer to MENU_INGAME
-
-      /* TODO pool lesense based on SegmentLCD_ConsumeFrameTick() */
-      if (SegmentLCD_ConsumeFrameTick()) {
-          // TODO
-          DisplayEngine_SetDifficulty(DIFF_MEDIUM); // set based on lesense
+      /* Ignore btn0 press */
+      if(btn0) btn0 = false;
+      if(btn1) {
+          btn1 = false;
+          SegmentLCD_BannerStop();
+          DuckHuntMenuPointer = MENU_SETDIFF;
       }
+      break;
+    case MENU_SETDIFF: // ---------------- MENU_SETDIFF ------------------------
 
+      if (SegmentLCD_ConsumeFrameTick()) {
+          DisplayEngine_Difficulty();
+          sliderPos = CAPLESENSE_getSliderPosition();
+          if (sliderPos >= 0) {
+              DuckHuntDifficulty = (uint8_t)((48 - sliderPos) / 9 + 1);
+          }
+          switch(DuckHuntDifficulty) {
+            case DIFF_ROOKIE:
+              SegmentLCD_Write("ROOKIE"); break;
+            case DIFF_EASY:
+              SegmentLCD_Write("EASY"); break;
+            case DIFF_MEDIUM:
+              SegmentLCD_Write("MEDIUM"); break;
+            case DIFF_HARD:
+              SegmentLCD_Write("HARD"); break;
+            case DIFF_EXTREME:
+              SegmentLCD_Write("EXTREME"); break;
+          }
+
+      }
+      /* Ignore btn0 press */
+      if(btn0) btn0 = false;
       if(btn1) {
           DuckHuntMenuPointer = MENU_INGAME;
           DisplayEngine_Init();
+          DisplayEngine_SetDifficulty(DuckHuntDifficulty); // set based on lesense
           btn1 = false;
       }
       break;
-    case MENU_INGAME:
-      // Call ingame functions, if the game ends, set DuckHuntMenuPointer to MENU_ENDGAME
+    case MENU_INGAME: // ------------------ MENU_INGAME ------------------------
+
       if (SegmentLCD_ConsumeFrameTick()) {
           sliderPos = CAPLESENSE_getSliderPosition();
           if (sliderPos >= 0) {
@@ -213,6 +261,8 @@ void app_process_action(void)
             DisplayEngine_TriggerShot();
             btn0 = false;
         }
+      /* Ignore btn1 press */
+      if(btn1) btn1 = false;
 
       DisplayEngine_ProcessTick();
       DisplayEngine_Render();
@@ -224,13 +274,27 @@ void app_process_action(void)
       if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() == 25) {
           DuckHuntMenuPointer = MENU_ENDGAME;
           SegmentLCD_RollingWriteStart(&msgEnd);
+          for (uint8_t i = 0; i < 8; i++) {                                                 // Cycling through the 8 circle segments and setting them
+              SegmentLCD_ARing(i, 0);
+          }
+          SegmentLCD_Symbol(LCD_SYMBOL_PAD0, false);           // Setting padlock body
+          SegmentLCD_Symbol(LCD_SYMBOL_PAD1, false);           // Setting padlock shackle
       }
       break;
-    case MENU_ENDGAME:
-      // Call endgame functions, if user interacts, set DuckHuntMenuPointer to MENU_SETDIFF
+    case MENU_ENDGAME: // ------------------ MENU_ENDGAME ----------------------
+
       SegmentLCD_RollingProcess();
+      /* Ignore btn0 press */
+      if(btn0) btn0 = false;
+      /* Restart game*/
+      if(btn1) {
+          btn1 = false;
+          SegmentLCD_AllOff();
+          DuckHuntMenuPointer = MENU_SETDIFF;
+      }
       break;
   }
+  // ------------------------ END MENU SWITCH ----------------------------------
   
 }
 
@@ -333,3 +397,4 @@ uint32_t xorShift32_Rand(void) {
    lastSystickVal = x;
    return x;
 }
+

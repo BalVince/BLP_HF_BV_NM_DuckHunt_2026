@@ -69,5 +69,10 @@ void SegmentLCD_BannerProcess(void);
  *****************************************************************************/
 void SegmentLCD_BannerStop(void);
 
+/**************************************************************************//**
+ * @brief Function to enable/disable LCD frame counter and interrupt
+ *****************************************************************************/
+void SegmentLCD_FrameCounterEnable(bool enable);
+
 
 #endif /* SEGMENTLCD_OWN_H_ */

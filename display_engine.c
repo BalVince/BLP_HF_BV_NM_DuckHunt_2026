@@ -55,7 +55,7 @@ uint8_t DisplayEngine_GetDucksSpawned(void) {
  * @brief Function to initialize the displayData structure, display and the LCD interrupt handling
  *****************************************************************************/
 void DisplayEngine_Init(void) {
-   displayData.difficulty             = DIFF_BEGINNER;
+   displayData.difficulty             = DIFF_ROOKIE;
    displayData.hunterCol              = 3;
    displayData.duckCol                = 0;
    displayData.shotCol                = 0;
@@ -322,7 +322,26 @@ void DisplayEngine_SetDifficulty(Difficulty_t difficulty) {
   if (displayData.difficulty < DIFF_EXTREME) {                                  // DIFF_EXTREME is the lowest value
       displayData.difficulty = DIFF_EXTREME;
   }
-  if (DIFF_BEGINNER < displayData.difficulty) {                                 // DIFF_BEGINNER is the highest value
-      displayData.difficulty = DIFF_BEGINNER;
+  if (DIFF_ROOKIE < displayData.difficulty) {                                 // DIFF_ROOKIE is the highest value
+      displayData.difficulty = DIFF_ROOKIE;
   }
+}
+
+
+/**************************************************************************//**
+ * @brief Render the difficulty chooser (call after DisplayEngine_ProcessTick() in the main loop)
+ * @param The pointer of the currently selected difficulty
+ *****************************************************************************/
+void DisplayEngine_Difficulty(void) {
+      /* Render upper display */
+      /* Writing text to temporary buffer */
+      upperBuf[0].raw = Segment_Numbers[15]; // d
+      upperBuf[1].raw = Segment_Numbers[15]; // I
+      upperBuf[2].raw = Segment_Numbers[1]; // F
+      upperBuf[3].raw = Segment_Numbers[13]; // F
+
+      SegmentLCD_UpperSegments(upperBuf);
+
+
+
 }
