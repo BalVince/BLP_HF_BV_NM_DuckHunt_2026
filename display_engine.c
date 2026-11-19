@@ -11,8 +11,8 @@
 #include "em_lcd.h"
 
 static DisplayData_t displayData;
-SegmentLCD_UpperCharSegments_TypeDef upperBuf[4];
-SegmentLCD_LowerCharSegments_TypeDef lowerBuf[7];                               // TODO: Initialize this with .raw = 0
+SegmentLCD_UpperCharSegments_TypeDef upperBuf[4];                               // upperBuf[0] is the rightmost digit
+SegmentLCD_LowerCharSegments_TypeDef lowerBuf[7];
 
 /**************************************************************************//**
  * @brief Defines highlighted segments for the numeric display
@@ -37,14 +37,23 @@ static const uint16_t Segment_Numbers[] = {
   0x0040  /* - */
 };
 
+/**************************************************************************//**
+ * @brief Getter function for duck hidden state
+ *****************************************************************************/
 bool DisplayEngine_IsDuckHidden(void) {
   return displayData.duckState == DUCK_HIDDEN;
 }
 
+/**************************************************************************//**
+ * @brief Getter function for spawned duck count
+ *****************************************************************************/
 uint8_t DisplayEngine_GetDucksSpawned(void) {
   return displayData.ducksSpawned;
 }
 
+/**************************************************************************//**
+ * @brief Function to initialize the displayData structure, display and the LCD interrupt handling
+ *****************************************************************************/
 void DisplayEngine_Init(void) {
    displayData.hunterCol              = 3;
    displayData.duckCol                = 0;
@@ -87,6 +96,10 @@ void DisplayEngine_Init(void) {
      NVIC_EnableIRQ(LCD_IRQn);
 }
 
+/**************************************************************************//**
+ * @brief Function to change the position in which the Hunter is rendered
+ * @param col The Huters new position (0..6)
+ *****************************************************************************/
 void DisplayEngine_SetHunterPos(uint8_t col) {
   if (6 < col) {
       col = 6;
@@ -98,6 +111,9 @@ void DisplayEngine_SetHunterPos(uint8_t col) {
   }
 }
 
+/**************************************************************************//**
+ * @brief Trigger shot if cooldown is complete
+ *****************************************************************************/
 void DisplayEngine_TriggerShot(void) {
   if (displayData.cooldownSteps != 8 || displayData.shotPhase != SHOT_IDLE) {
       return;
@@ -112,6 +128,11 @@ void DisplayEngine_TriggerShot(void) {
   displayData.ringDirty = true;
 }
 
+/**************************************************************************//**
+ * @brief Function to spawn a Duck
+ * @param col The column to spawn the Duck in (0..6)
+ * @param lifetimeFrames The game frames the Duck will be shown on display.
+ *****************************************************************************/
 void DisplayEngine_SpawnDuck(uint8_t col, uint16_t lifetimeFrames) {
   if (6 < col) {
       col = 6;
@@ -130,16 +151,19 @@ void DisplayEngine_SpawnDuck(uint8_t col, uint16_t lifetimeFrames) {
  * @brief Process a game tick
  *****************************************************************************/
 void DisplayEngine_ProcessTick(void) {
-  if (!displayData.frameTickPending) {                                                      // TODO: figure out LCD_IRQHandler() exact position and working with both DisplayEngine_ProcessTick() and SegmentLCD_RollingProcess()
+if (!displayData.frameTickPending) {                                            // Returning if there isn't a new game tick
       return;
   }
 
-  displayData.frameTickPending = false;
+  displayData.frameTickPending = false;                                         // Resetting the game tick flag
 
+  /* Setting new shot state and position */
   if (displayData.shotPhase != SHOT_IDLE) {
       if (0 < displayData.shotFrameTimer){
           displayData.shotFrameTimer--;
       }
+
+      /* Updating shot phase and state if its time to */
       if (displayData.shotFrameTimer == 0) {
           switch (displayData.shotPhase) {
               case SHOT_LOWER:
@@ -147,13 +171,13 @@ void DisplayEngine_ProcessTick(void) {
                 displayData.shotFrameTimer = displayData.shotFrameLength;
                 displayData.lowerDirty = true;
                 break;
-
               case SHOT_UPPER:
+                /* Evaluating if the shot hit the duck */
                 if (displayData.duckState == DUCK_ACTIVE && displayData.shotCol == displayData.duckCol) {
                     displayData.ducksShot++;
                     displayData.duckState = DUCK_BLINKING;
                     displayData.blinkTogglesRemaining = displayData.blinkToggles;
-                    displayData.duckFrameTimer = displayData.blinkFrameLength; // Start first blink after blinkFrameLength frames
+                    displayData.duckFrameTimer = displayData.blinkFrameLength;  // Start first blink after blinkFrameLength frames
                     displayData.scoreDirty = true;
                 }
                 displayData.shotPhase = SHOT_IDLE;
@@ -181,7 +205,7 @@ void DisplayEngine_ProcessTick(void) {
       if (displayData.duckFrameTimer == 0) {
           displayData.duckVisable = !displayData.duckVisable;
           displayData.blinkTogglesRemaining--;
-          displayData.duckFrameTimer = displayData.blinkFrameLength; // Next blink in blinkFrameLength frames
+          displayData.duckFrameTimer = displayData.blinkFrameLength;            // Next blink in blinkFrameLength frames
           displayData.lowerDirty = true;
       }
       if (displayData.blinkTogglesRemaining == 0) {
@@ -210,22 +234,24 @@ void DisplayEngine_ProcessTick(void) {
 void DisplayEngine_Render(void) {
   int i = 0;
 
+  /* If something changed in the gamefield rendering the new gamefield */
   if (displayData.lowerDirty) {
-      /* resetting lowerBuf array */
+      /* resetting temporary display buffer array */
       for (i = 0; i < 7; i++) {
           lowerBuf[i].raw = 0;
       }
 
-      lowerBuf[displayData.hunterCol].d = 1;
+      /* Setting the new display data in the temporary buffer */
+      lowerBuf[displayData.hunterCol].d = 1;                                    // Bottom segment: Hunter
       if (displayData.duckState != DUCK_HIDDEN && displayData.duckVisable) {
-          lowerBuf[displayData.duckCol].a = 1;
+          lowerBuf[displayData.duckCol].a = 1;                                  // Top segment: Duck
       }
       switch (displayData.shotPhase) {
         case SHOT_LOWER:
-          lowerBuf[displayData.shotCol].p = 1;
+          lowerBuf[displayData.shotCol].p = 1;                                  // Lower vertical segment: Shot
           break;
         case SHOT_UPPER:
-          lowerBuf[displayData.shotCol].j = 1;
+          lowerBuf[displayData.shotCol].j = 1;                                  // Upper vertical segment: Shot
           break;
         default:
           break;
@@ -235,14 +261,17 @@ void DisplayEngine_Render(void) {
       displayData.lowerDirty = false;
   }
 
+  /* If the cooldown ring changed displaying new cooldown ring */
   if (displayData.ringDirty) {
-      for (i = 0; i < 8; i++) {
+      for (i = 0; i < 8; i++) {                                                 // Cycling through the 8 circle segments and setting them
         SegmentLCD_ARing(i, i < displayData.cooldownSteps);
       }
       displayData.ringDirty = false;
   }
 
+  /* If the score changed displaying new scores*/
   if (displayData.scoreDirty) {
+      /* Writing new score to temporary buffer */
       upperBuf[0].raw = Segment_Numbers[displayData.ducksShot % 10];
       upperBuf[1].raw = Segment_Numbers[displayData.ducksShot / 10];
       upperBuf[2].raw = Segment_Numbers[displayData.ducksSpawned % 10];
@@ -254,6 +283,9 @@ void DisplayEngine_Render(void) {
   }
 }
 
+/**************************************************************************//**
+ * @brief Setter function used by LCD_IRQHandler() to signal a new tick
+ *****************************************************************************/
 void DisplayEngine_OnFrameTick(void) {
   displayData.frameTickPending = true;
 }

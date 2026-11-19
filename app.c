@@ -201,7 +201,7 @@ void app_process_action(void)
       DisplayEngine_SpawnDuck(rand() % 7, 64);
   }
 
-  //EMU_EnterEM2(true);
+  //EMU_EnterEM1(true);
 }
 
 
