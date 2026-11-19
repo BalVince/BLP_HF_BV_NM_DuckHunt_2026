@@ -54,12 +54,6 @@
 #include "segmentlcd.h"
 
 /*
- * "sl_udelay.h" is used only by the demo functions to slow things down.
- * Otherwise it is not required to use the SegmentLCD driver extension.
- */
-#include <sl_udelay.h>
-
-/*
  * Header for the capacitive sensor
  */
 #include "caplesense.h"
@@ -110,10 +104,6 @@ int sliderDownsc = 0, sliderDownscOld = 0;
 static volatile bool btn0 = false;
 static volatile bool btn1 = false;
 
-
-/* LCD interrupt flag */
-static volatile bool appFrameTick;
-
 /***************************************************************************//**
  * Function definitions
  ******************************************************************************/
@@ -121,15 +111,15 @@ static volatile bool appFrameTick;
 /* Reusable message "instances" */
 static const RollingText_t msgGreeting = {
   .text = "DUCK HUNT",
-  .displayFrames = 6,
+  .displayFrames = 7,
   .blankFrames = 1,
-  .loop = true
+  .loop = false
 };
 
 static const RollingText_t testPattern = {
   .text = "0123456789ABCDEFGHIJKLMNOPQRSTVWXYZ",
   .displayFrames = 7,
-  .blankFrames = 2,
+  .blankFrames = 1,
   .loop = true
 };
 
@@ -146,7 +136,9 @@ void app_init(void)
   /* Enable LCD frame counter and interrupt */
   SegmentLCD_FrameCounterEnable(true);
 
-  SegmentLCD_RollingWriteStart(&testPattern);
+  SegmentLCD_BannerStart(8);
+
+  SegmentLCD_RollingWriteStart(&msgGreeting);
 }
 
 
@@ -156,6 +148,16 @@ void app_init(void)
 void app_process_action(void)
 {
   SegmentLCD_RollingProcess();
+
+  /* Advance Gecko blink only once per ~32 Hz LCD frame tick */
+  if (SegmentLCD_ConsumeFrameTick()) {
+      SegmentLCD_BannerProcess();
+  }
+
+  /* Turn off EFM32 and Gecko only AFTER the one-time greeting finishes */
+  if (!SegmentLCD_IsRolling()) {
+      SegmentLCD_BannerStop();
+  }
 }
 
 

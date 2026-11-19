@@ -291,6 +291,11 @@ static volatile bool      s_tickPending     = false;
 static RollingState_t     s_state           = ROLL_STATE_IDLE;
 static volatile bool      s_appFrameTick    = false;
 
+static bool     s_bannerActive     = false;
+static bool     s_geckoVisible     = false;
+static uint32_t s_geckoBlinkPeriod = 8; // ~250 ms per toggle at 32 Hz
+static uint32_t s_geckoTimer       = 0;
+
 /**************************************************************************//**
  * @brief Draw a single shifted frame of s_textBuf onto the LCD
  * @param stepIndex Indicating the "first" character to print (including the 6 leading spaces)
@@ -422,7 +427,11 @@ void SegmentLCD_RollingProcess(void) {
       }
 
       if (0 < s_blankFrames) {
-          LCD_BlankEnable(true);
+          /* Clear the lower display */
+          LCD_SyncBusyDelay(0xFFFFFFFF);
+          LCD_FreezeEnable(true);
+          SegmentLCD_AlphaNumberOff();
+          LCD_FreezeEnable(false);
           s_state           = ROLL_STATE_BLANK;
           s_framesRemaining = s_blankFrames;
       } else {
@@ -431,7 +440,6 @@ void SegmentLCD_RollingProcess(void) {
       }
   } else if (s_state == ROLL_STATE_BLANK) {
       drawRollingStep(s_stepIndex);
-      LCD_BlankEnable(false);
       s_state           = ROLL_STATE_SHOW;
       s_framesRemaining = s_displayFrames;
   }
@@ -441,7 +449,6 @@ void SegmentLCD_RollingProcess(void) {
  * @brief Stops rolling text
  *****************************************************************************/
 void SegmentLCD_RollingStop(void) {
-  LCD_BlankEnable(false);
   s_tickPending = false;
   s_state       = ROLL_STATE_IDLE;
 }
@@ -450,7 +457,6 @@ void SegmentLCD_RollingStop(void) {
  * @brief Function to enable/disable LCD frame counter and interrupt
  *****************************************************************************/
 void SegmentLCD_FrameCounterEnable(bool enable) {
-  LCD_FrameCountEnable(enable);
   if (enable) {
       /* Configure LCD Frame Counter to fire once per LCD frame (top = 0 -> FCTOP + 1 = 1 frame) */
       LCD_FrameCountInit_TypeDef fcInit = {
@@ -465,6 +471,7 @@ void SegmentLCD_FrameCounterEnable(bool enable) {
       NVIC_EnableIRQ(LCD_IRQn);
 
   } else {
+      LCD_FrameCountEnable(false);
       LCD_IntDisable(LCD_IF_FC);
   }
 }
@@ -486,3 +493,40 @@ bool SegmentLCD_ConsumeFrameTick(void) {
   }
   return false;
 }
+
+/**************************************************************************//**
+ * @brief Function to enable EFM32 banner and flashing Gecko
+ * @warning When used simultaneously with RollingWrtie to sync the Geckos flashing interval with teh text blinkrFames must equal displayFrames + blankFrames
+ *****************************************************************************/
+void SegmentLCD_BannerStart(uint32_t blinkFrames) {
+  s_bannerActive = true;
+  s_geckoVisible = true;
+  s_geckoBlinkPeriod = blinkFrames;
+  s_geckoTimer = blinkFrames;
+  SegmentLCD_Symbol(LCD_SYMBOL_EFM32, true);
+  SegmentLCD_Symbol(LCD_SYMBOL_GECKO, true);
+}
+
+/**************************************************************************//**
+ * @brief Advance the Gecko flashing step
+ *****************************************************************************/
+void SegmentLCD_BannerProcess(void) {
+  if (s_bannerActive) {
+      s_geckoTimer--;
+      if (s_geckoTimer == 0) {
+          s_geckoVisible = !s_geckoVisible;
+          SegmentLCD_Symbol(LCD_SYMBOL_GECKO, s_geckoVisible);
+          s_geckoTimer = s_geckoBlinkPeriod;
+      }
+  }
+}
+
+/**************************************************************************//**
+ * @brief Function to disable EFM32 banner and flashing Gecko
+ *****************************************************************************/
+void SegmentLCD_BannerStop(void) {
+  s_bannerActive = false;
+  SegmentLCD_Symbol(LCD_SYMBOL_EFM32, false);
+  SegmentLCD_Symbol(LCD_SYMBOL_GECKO, false);
+}
+
