@@ -18,6 +18,16 @@
 #ifndef APP_H
 #define APP_H
 
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/*
+ * Header for Simple Button driver
+ */
+#include "sl_simple_button.h"
+#include "sl_simple_button_instances.h"
+
 /***************************************************************************//**
  * Initialize application.
  ******************************************************************************/
@@ -27,5 +37,16 @@ void app_init(void);
  * App ticking function.
  ******************************************************************************/
 void app_process_action(void);
+
+/***************************************************************************//**
+ * Button interrupt handling
+ ******************************************************************************/
+void sl_button_on_change(const sl_button_t *handle);
+
+/***************************************************************************//**
+ * Xorshift rand function
+ ******************************************************************************/
+
+uint32_t xorShift32_Rand(void);
 
 #endif  // APP_H

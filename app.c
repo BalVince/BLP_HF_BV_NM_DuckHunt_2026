@@ -40,7 +40,7 @@
 /***************************************************************************//**
  * Includes
  ******************************************************************************/
-
+#include "app.h"
 /*
  * Header for the SegmentLCD driver extension
  */
@@ -107,8 +107,24 @@ int sliderDownsc = 0, sliderDownscOld = 0;
 /*
  * Button interrupt variables
  */
-static volatile bool btn0 = false;
-static volatile bool btn1 = false;
+static volatile bool btn0 = false;  // Hardware interrupt handled button flags, true is button was in pressed state
+static volatile bool btn1 = false;  // -||-
+
+/*
+ * XorShift32 rand variables
+ */
+uint32_t lastSystickVal = 0xA5A5A5A5; // A defalut non-null 32 bit value for safety
+
+/*
+ * DuckHunt menu variables
+ */
+uint8_t DuckHuntMenuPointer = 0;  // A switch case variable for menu pointer
+enum DuckHuntMenuPoints {         // enum constants for menu points
+  MENU_WELCOME,
+  MENU_SETDIFF,
+  MENU_INGAME,
+  MENU_ENDGAME
+};
 
 /***************************************************************************//**
  * Function definitions
@@ -163,46 +179,29 @@ void app_init(void)
 
   CAPLESENSE_Init(false);
 
-  /* Setup SysTick Timer for 1 msec interrupts  */
-  if (SysTick_Config(CMU_ClockFreqGet(cmuClock_CORE)/1000)) {
-    while (1) ;
-  }
 
-  // SegmentLCD_RollingWriteStart(&testPattern);
 
-  /* test code for the display_engine */
-  DisplayEngine_Init();
-  DisplayEngine_SetDifficulty(DIFF_EXTREME);
-  srand(msTicks);
-  DisplayEngine_SpawnDuck(rand() % 7);
+
 }
-
-
 /***************************************************************************//**
  * App ticking function.
  ******************************************************************************/
 void app_process_action(void)
 {
-  //SegmentLCD_RollingProcess();
-
-  /* test code for the display_engine */
-  sliderPos = CAPLESENSE_getSliderPosition();
-  if (sliderPos >= 0) {
-      DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
+  switch(DuckHuntMenuPointer) {
+    case MENU_WELCOME:
+      // Call welcome screen functions, if it ends, set DuckHuntMenuPointer to MENU_SETDIFF
+      break;
+    case MENU_SETDIFF:
+      // Call setdiff functions, if user choose diff, set DuckHuntMenuPointer to MENU_INGAME
+      break;
+    case MENU_INGAME:
+      // Call ingame functions, if the game ends, set DuckHuntMenuPointer to MENU_ENDGAME
+      break;
+    case MENU_ENDGAME:
+      // Call endgame functions, if user interacts, set DuckHuntMenuPointer to MENU_SETDIFF
+      break;
   }
-  if (btn0) {
-      btn0 = false;
-      DisplayEngine_TriggerShot();
-  }
-
-  DisplayEngine_ProcessTick();
-  DisplayEngine_Render();
-
-  if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
-      DisplayEngine_SpawnDuck(rand() % 7);
-  }
-
-  //EMU_EnterEM1(true);
 }
 
 
@@ -271,3 +270,36 @@ void sl_button_on_change(const sl_button_t *handle) {
   * sl_led_toggle(&sl_led_led0);
   * @endcode
   *****************************************************************************/
+
+
+/***************************************************************************//**
+ * Xorshift rand function
+ ******************************************************************************/
+
+/**************************************************************************//**
+  * @brief
+  * The function implements a simple random function based on SysTick->VAL, and
+  * the XORShift random generator.
+  * @param uin32_t x: the returned pseudorandom number.
+  *
+  * Needs to be declared:
+  * @code{.c}
+  * uint32_t lastSystickVal = 0xA5A5A5A5; // A defalut non-null 32 bit value
+  * for safety
+  * @endcode
+  *
+  * Use the function like this:
+  * @code{.c}
+  * DisplayEngine_SpawnDuck(xorShift32_Rand() % 7);
+  * @endcode
+  *****************************************************************************/
+
+uint32_t xorShift32_Rand(void) {
+   uint32_t x = SysTick->VAL;
+   x = x ^ lastSystickVal;
+   x ^= x << 13;
+   x ^= x >> 17;
+   x ^= x << 5;
+   lastSystickVal = x;
+   return x;
+}
