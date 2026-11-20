@@ -210,8 +210,10 @@ void app_process_action(void)
           SegmentLCD_BannerStop();
           DuckHuntMenuPointer = MENU_SETDIFF;
       }
+
       /* Ignore btn0 press */
       if(btn0) btn0 = false;
+
       if(btn1) {
           btn1 = false;
           SegmentLCD_BannerStop();
@@ -240,12 +242,14 @@ void app_process_action(void)
           }
 
       }
+
       /* Ignore btn0 press */
       if(btn0) btn0 = false;
+
       if(btn1) {
           DuckHuntMenuPointer = MENU_INGAME;
           DisplayEngine_Init();
-          DisplayEngine_SetDifficulty(DuckHuntDifficulty); // set based on lesense
+          DisplayEngine_SetDifficulty(DuckHuntDifficulty);
           btn1 = false;
       }
       break;
@@ -257,10 +261,12 @@ void app_process_action(void)
               DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
           }
       }
+
       if (btn0) {
             DisplayEngine_TriggerShot();
             btn0 = false;
         }
+
       /* Ignore btn1 press */
       if(btn1) btn1 = false;
 
@@ -274,18 +280,20 @@ void app_process_action(void)
       if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() == 25) {
           DuckHuntMenuPointer = MENU_ENDGAME;
           SegmentLCD_RollingWriteStart(&msgEnd);
-          for (uint8_t i = 0; i < 8; i++) {                                                 // Cycling through the 8 circle segments and setting them
+          for (uint8_t i = 0; i < 8; i++) {                                     // Cycling through the 8 circle segments and clearing them
               SegmentLCD_ARing(i, 0);
           }
-          SegmentLCD_Symbol(LCD_SYMBOL_PAD0, false);           // Setting padlock body
-          SegmentLCD_Symbol(LCD_SYMBOL_PAD1, false);           // Setting padlock shackle
+          SegmentLCD_Symbol(LCD_SYMBOL_PAD0, false);                            // Clearing padlock body
+          SegmentLCD_Symbol(LCD_SYMBOL_PAD1, false);                            // Clearing padlock shackle
       }
       break;
     case MENU_ENDGAME: // ------------------ MENU_ENDGAME ----------------------
 
       SegmentLCD_RollingProcess();
+
       /* Ignore btn0 press */
       if(btn0) btn0 = false;
+
       /* Restart game*/
       if(btn1) {
           btn1 = false;
