@@ -9,6 +9,7 @@
 #include "segmentlcd_individual.h"
 #include "segmentlcd.h"
 #include "em_lcd.h"
+#include <stddef.h>
 
 static DisplayData_t displayData;
 SegmentLCD_UpperCharSegments_TypeDef upperBuf[4];                               // upperBuf[0] is the rightmost digit
@@ -247,7 +248,16 @@ if (!displayData.frameTickPending) {                                            
 /**************************************************************************//**
  * @brief Render the current game state (call after DisplayEngine_ProcessTick() in the main loop)
  *****************************************************************************/
-void DisplayEngine_Render(void) {
+bool DisplayEngine_Render(void) {
+  bool changed = displayData.lowerDirty
+              || displayData.ringDirty
+              || displayData.scoreDirty
+              || displayData.padlockDirty;
+
+  if (!changed) {
+    return false;
+  }
+
   int i = 0;
 
   /* Render gamefield */
@@ -304,6 +314,8 @@ void DisplayEngine_Render(void) {
       SegmentLCD_Symbol(LCD_SYMBOL_PAD1, displayData.padlockVisable);           // Setting padlock shackle
       displayData.padlockDirty = false;
   }
+
+  return true;
 }
 
 /**************************************************************************//**
@@ -341,7 +353,42 @@ void DisplayEngine_Difficulty(void) {
       upperBuf[3].raw = Segment_Numbers[13]; // F
 
       SegmentLCD_UpperSegments(upperBuf);
+}
 
 
+/**************************************************************************//**
+ * @brief TODO
+ * @param TODO
+ *****************************************************************************/
+void DisplayEngine_MoveHunter(int8_t delta) {
+  int16_t nextCol = (int16_t)displayData.hunterCol + delta;
 
+  if (nextCol < 0) {
+    nextCol = 0;
+  } else if (nextCol >= SEGMENT_LCD_NUM_OF_LOWER_CHARS) {
+    nextCol = SEGMENT_LCD_NUM_OF_LOWER_CHARS - 1;
+  }
+
+  DisplayEngine_SetHunterPos((uint8_t)nextCol);
+}
+
+/**************************************************************************//**
+ * @brief TODO
+ * @param TODO
+ *****************************************************************************/
+void DisplayEngine_GetSnapshot(DisplaySnapshot_t *out) {
+  if (out == NULL) {
+    return;
+  }
+
+  out->hunterCol      = displayData.hunterCol;
+  out->duckCol        = displayData.duckCol;
+  out->duckState      = (uint8_t)displayData.duckState;
+  out->duckVisible    = displayData.duckVisable ? 1U : 0U;
+  out->shotCol        = displayData.shotCol;
+  out->shotPhase      = (uint8_t)displayData.shotPhase;
+  out->cooldownSteps  = displayData.cooldownSteps;
+  out->padlockVisible = displayData.padlockVisable ? 1U : 0U;
+  out->ducksSpawned   = displayData.ducksSpawned;
+  out->ducksShot      = displayData.ducksShot;
 }

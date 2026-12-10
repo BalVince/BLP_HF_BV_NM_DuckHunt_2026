@@ -76,6 +76,21 @@ typedef struct {
 } DisplayData_t;
 
 
+/**************************************************************************//**
+ * @brief Struct for TODO
+ *****************************************************************************/
+typedef struct {
+  uint8_t hunterCol;      // 0..6
+  uint8_t duckCol;        // 0..6
+  uint8_t duckState;      // 0=HIDDEN, 1=ACTIVE, 2=BLINKING
+  uint8_t duckVisible;    // 0..1
+  uint8_t shotCol;        // 0..6
+  uint8_t shotPhase;      // 0=IDLE, 1=LOWER, 2=UPPER
+  uint8_t cooldownSteps;  // 0..8
+  uint8_t padlockVisible; // 0..1
+  uint8_t ducksSpawned;   // 0..99
+  uint8_t ducksShot;      // 0..99
+} DisplaySnapshot_t;
 
 /**************************************************************************//**
  * @brief Function to initialize the displayData structure, display and the LCD interrupt handling
@@ -95,7 +110,7 @@ void DisplayEngine_ProcessTick(void);
 /**************************************************************************//**
  * @brief Render the current game state (call after DisplayEngine_ProcessTick() in the main loop)
  *****************************************************************************/
-void DisplayEngine_Render(void);
+bool DisplayEngine_Render(void);
 
 /**************************************************************************//**
  * @brief Function to change the position in which the Hunter is rendered
@@ -133,5 +148,8 @@ void DisplayEngine_SetDifficulty(Difficulty_t difficulty);
  * @brief Render the difficulty chooser (call after DisplayEngine_ProcessTick() in the main loop)
  *****************************************************************************/
 void DisplayEngine_Difficulty(void);
+
+void DisplayEngine_MoveHunter(int8_t delta);
+void DisplayEngine_GetSnapshot(DisplaySnapshot_t *out);
 
 #endif /* DISPLAY_ENGINE_H_ */
