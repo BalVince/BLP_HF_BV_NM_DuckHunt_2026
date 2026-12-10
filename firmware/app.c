@@ -81,6 +81,10 @@
 
 #include <stdlib.h>
 
+#include "sl_iostream.h"
+#include "sl_iostream_init_usart_instances.h"
+#include <string.h>
+
 /***************************************************************************//**
  * Globals
  ******************************************************************************/
@@ -187,6 +191,9 @@ void app_init(void)
 
   SegmentLCD_RollingWriteStart(&msgGreeting);
 
+  const char *bootMsg = "STK3700 VCOM READY\n";
+  sl_iostream_write(sl_iostream_vcom_handle, bootMsg, strlen(bootMsg));
+
 }
 
 /***************************************************************************//**
@@ -194,6 +201,16 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
+  // Non-blocking echo test
+  uint8_t rxBuf[16];
+  size_t bytesRead = 0;
+
+  /* Non-blocking read: returns SL_STATUS_EMPTY immediately if no data arrived */
+  if (sl_iostream_read(sl_iostream_vcom_handle, rxBuf, sizeof(rxBuf), &bytesRead) == SL_STATUS_OK
+      && bytesRead > 0) {
+    sl_iostream_write(sl_iostream_vcom_handle, rxBuf, bytesRead);
+  }
+
   // -------------------------- MENU SWITCH ------------------------------------
   switch(DuckHuntMenuPointer) {
     case MENU_WELCOME: // ---------------- MENU_WELCOME ------------------------

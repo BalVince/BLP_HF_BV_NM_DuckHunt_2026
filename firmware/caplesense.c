@@ -102,7 +102,7 @@ void CAPLESENSE_setupCMU(void)
   SystemCoreClockUpdate();
 
   /* Select clock source for HF clock. */
-  CMU_ClockSelectSet(cmuClock_HF, cmuSelect_HFRCO);
+  //CMU_ClockSelectSet(cmuClock_HF, cmuSelect_HFRCO);
   /* Select clock source for LFA clock. */
   CMU_ClockSelectSet(cmuClock_LFA, cmuSelect_LFRCO);
   /* Select clock source for LFB clock. */

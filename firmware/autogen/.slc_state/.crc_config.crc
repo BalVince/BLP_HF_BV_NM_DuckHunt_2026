@@ -1,8 +1,11 @@
 #CRC Codes for initially generated config files -- do not modify!
+dmadrv_config.h=-1131831653
 emlib_core_debug_config.h=-212744839
 sl_board_control_config.h=-1862149107
+sl_debug_swo_config.h=-683851061
 sl_device_init_hfxo_config.h=1596049849
 sl_device_init_lfxo_config.h=-1811415435
+sl_iostream_usart_vcom_config.h=893019211
 sl_memory_config.h=687128566
 sl_simple_button_btn0_config.h=-313682759
 sl_simple_button_btn1_config.h=-1577321228
