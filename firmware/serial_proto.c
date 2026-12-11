@@ -183,44 +183,39 @@ bool SerialProto_PollCommand(SerialCommand_t *outCmd)
   size_t bytesRead = 0U;
 
   while (sl_iostream_read(sl_iostream_vcom_handle, &ch, 1U, &bytesRead) == SL_STATUS_OK
-         && bytesRead == 1U) {
-    /* '\r' karaktert csendben eldobjuk (CRLF kompatibilitás) */
-    if (ch == '\r') {
-      continue;
-    }
-
-    if (rxOverflow) {
-      if (ch == '\n') {
-        rxOverflow = false;
-        rxLineLen = 0U;
-        SerialProto_SendErr("OVERFLOW");
-      }
-      continue;
-    }
-
-    if (ch == '\n') {
-      rxLineBuf[rxLineLen] = '\0';
-      uint8_t finishedLen = rxLineLen;
-      rxLineLen = 0U;
-
-      /* Üres sorokat (pl. önálló '\n') figyelmen kívül hagyunk */
-      if (finishedLen == 0U) {
+           && bytesRead == 1U) {
+      if (rxOverflow) {
+        if (ch == '\n' || ch == '\r') {
+          rxOverflow = false;
+          rxLineLen = 0U;
+          SerialProto_SendErr("OVERFLOW");
+        }
         continue;
       }
 
-      if (parse_line(rxLineBuf, outCmd)) {
-        return true;
-      }
-      continue;
-    }
+      if (ch == '\n' || ch == '\r') {
+        rxLineBuf[rxLineLen] = '\0';
+        uint8_t finishedLen = rxLineLen;
+        rxLineLen = 0U;
 
-    /* Max 63 karakter + záró '\n' fér bele a 64 bájtos keretbe */
-    if (rxLineLen < (SERIAL_PROTO_MAX_LINE_LEN - 1U)) {
-      rxLineBuf[rxLineLen++] = (char)ch;
-    } else {
-      rxOverflow = true;
+        /* Üres sorokat (pl. önálló '\n' vagy CRLF második bájtja) figyelmen kívül hagyunk */
+        if (finishedLen == 0U) {
+          continue;
+        }
+
+        if (parse_line(rxLineBuf, outCmd)) {
+          return true;
+        }
+        continue;
+      }
+
+      /* Max 63 karakter + záró '\n' fér bele a 64 bájtos keretbe */
+      if (rxLineLen < (SERIAL_PROTO_MAX_LINE_LEN - 1U)) {
+        rxLineBuf[rxLineLen++] = (char)ch;
+      } else {
+        rxOverflow = true;
+      }
     }
-  }
 
   return false;
 }

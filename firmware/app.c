@@ -32,6 +32,8 @@
  *                - touch slider added
  *             2026. Nov. 17. (Marcell)
  *                - simple button and led driver added
+ *             2026. Dec. 11.
+ *                - bidirectional UART protocol (serial_proto) integrated
  *
  * Author:      NASZALY Gabor <naszaly@mit.bme.hu>
  ******************************************************************************/
@@ -78,12 +80,9 @@
 
 #include "segmentlcd_own.h"
 #include "display_engine.h"
+#include "serial_proto.h"
 
 #include <stdlib.h>
-
-#include "sl_iostream.h"
-#include "sl_iostream_init_usart_instances.h"
-#include <string.h>
 
 /***************************************************************************//**
  * Globals
@@ -101,6 +100,13 @@ SegmentLCD_LowerCharSegments_TypeDef lowerCharSegments[SEGMENT_LCD_NUM_OF_LOWER_
 
 int sliderPos;
 int sliderDownsc = 0, sliderDownscOld = 0;
+
+/*
+ * Last slider-derived values (-1 when slider is not touched) to prevent
+ * stationary touches from overriding serial keyboard commands
+ */
+static int8_t lastSliderCol = -1;
+static int8_t lastSliderDiff = -1;
 
 /*
  * Button interrupt variables
@@ -125,13 +131,53 @@ enum DuckHuntMenuPoints {         // enum constants for menu points
 };
 
 /*
- * DuckHunt difficulty variable
+ * DuckHunt game configuration variables
  */
 uint8_t DuckHuntDifficulty = 5;
+uint8_t DuckHuntMaxDucks = 25;
 
 /***************************************************************************//**
  * Function definitions
  ******************************************************************************/
+
+/***************************************************************************//**
+ * @brief Write current difficulty label to the lower Segment LCD
+ ******************************************************************************/
+static void write_difficulty_label(uint8_t difficulty)
+{
+  switch (difficulty) {
+    case DIFF_ROOKIE:
+      SegmentLCD_Write("ROOKIE");
+      break;
+    case DIFF_EASY:
+      SegmentLCD_Write("EASY");
+      break;
+    case DIFF_MEDIUM:
+      SegmentLCD_Write("MEDIUM");
+      break;
+    case DIFF_HARD:
+      SegmentLCD_Write("HARD");
+      break;
+    case DIFF_EXTREME:
+      SegmentLCD_Write("EXTREME");
+      break;
+    default:
+      break;
+  }
+}
+
+/***************************************************************************//**
+ * @brief Send current game snapshot over UART to the Linux host
+ ******************************************************************************/
+static void send_status_snapshot(void)
+{
+  DisplaySnapshot_t snap;
+  DisplayEngine_GetSnapshot(&snap);
+  SerialProto_SendUpdate(DuckHuntMenuPointer,
+                         DuckHuntDifficulty,
+                         DuckHuntMaxDucks,
+                         &snap);
+}
 
 /***************************************************************************//**
  * Setup silence SysTick timer for counting
@@ -187,13 +233,13 @@ void app_init(void)
   /* Enable LCD frame counter and interrupt */
   SegmentLCD_FrameCounterEnable(true);
 
+  /* Initialize game state defaults and serial protocol parser */
+  DisplayEngine_Init();
+  SerialProto_Init();
+
   SegmentLCD_BannerStart(8);
 
   SegmentLCD_RollingWriteStart(&msgGreeting);
-
-  const char *bootMsg = "STK3700 VCOM READY\n";
-  sl_iostream_write(sl_iostream_vcom_handle, bootMsg, strlen(bootMsg));
-
 }
 
 /***************************************************************************//**
@@ -201,14 +247,12 @@ void app_init(void)
  ******************************************************************************/
 void app_process_action(void)
 {
-  // Non-blocking echo test
-  uint8_t rxBuf[16];
-  size_t bytesRead = 0;
+  SerialCommand_t cmd;
+  bool hasSerialCmd = SerialProto_PollCommand(&cmd);
+  bool sendUpdate = false;
 
-  /* Non-blocking read: returns SL_STATUS_EMPTY immediately if no data arrived */
-  if (sl_iostream_read(sl_iostream_vcom_handle, rxBuf, sizeof(rxBuf), &bytesRead) == SL_STATUS_OK
-      && bytesRead > 0) {
-    sl_iostream_write(sl_iostream_vcom_handle, rxBuf, bytesRead);
+  if (hasSerialCmd && cmd.type == SERIAL_CMD_QUERY) {
+    sendUpdate = true;
   }
 
   // -------------------------- MENU SWITCH ------------------------------------
@@ -222,19 +266,34 @@ void app_process_action(void)
           SegmentLCD_BannerProcess();
       }
 
+      /* Handle serial configuration during welcome screen */
+      if (hasSerialCmd && cmd.type == SERIAL_CMD_CONFIG) {
+          DuckHuntDifficulty = cmd.arg1;
+          DuckHuntMaxDucks = cmd.arg2;
+          SerialProto_SendOk('C');
+          sendUpdate = true;
+      }
+
       /* Turn off EFM32 and Gecko only AFTER the one-time greeting finishes */
       if (!SegmentLCD_IsRolling()) {
           SegmentLCD_BannerStop();
+          lastSliderDiff = -1;
           DuckHuntMenuPointer = MENU_SETDIFF;
+          sendUpdate = true;
       }
 
       /* Ignore btn0 press */
       if(btn0) btn0 = false;
 
-      if(btn1) {
+      if (btn1 || (hasSerialCmd && (cmd.type == SERIAL_CMD_START || cmd.type == SERIAL_CMD_MENU))) {
+          if (hasSerialCmd && cmd.type == SERIAL_CMD_MENU) {
+              SerialProto_SendOk('M');
+          }
           btn1 = false;
           SegmentLCD_BannerStop();
+          lastSliderDiff = -1;
           DuckHuntMenuPointer = MENU_SETDIFF;
+          sendUpdate = true;
       }
       break;
     case MENU_SETDIFF: // ---------------- MENU_SETDIFF ------------------------
@@ -243,31 +302,67 @@ void app_process_action(void)
           DisplayEngine_Difficulty();
           sliderPos = CAPLESENSE_getSliderPosition();
           if (sliderPos >= 0) {
-              DuckHuntDifficulty = (uint8_t)((48 - sliderPos) / 9 + 1);
+              uint8_t newDiff = (uint8_t)((48 - sliderPos) / 10 + 1);
+              if (newDiff < DIFF_EXTREME) {
+                  newDiff = DIFF_EXTREME;
+              } else if (newDiff > DIFF_ROOKIE) {
+                  newDiff = DIFF_ROOKIE;
+              }
+              if ((int8_t)newDiff != lastSliderDiff) {
+                  lastSliderDiff = (int8_t)newDiff;
+                  if (newDiff != DuckHuntDifficulty) {
+                      DuckHuntDifficulty = newDiff;
+                      sendUpdate = true;
+                  }
+              }
+          } else {
+              lastSliderDiff = -1;
           }
-          switch(DuckHuntDifficulty) {
-            case DIFF_ROOKIE:
-              SegmentLCD_Write("ROOKIE"); break;
-            case DIFF_EASY:
-              SegmentLCD_Write("EASY"); break;
-            case DIFF_MEDIUM:
-              SegmentLCD_Write("MEDIUM"); break;
-            case DIFF_HARD:
-              SegmentLCD_Write("HARD"); break;
-            case DIFF_EXTREME:
-              SegmentLCD_Write("EXTREME"); break;
-          }
+          write_difficulty_label(DuckHuntDifficulty);
+      }
 
+      if (hasSerialCmd) {
+          switch (cmd.type) {
+            case SERIAL_CMD_LEFT:
+              if (DuckHuntDifficulty < DIFF_ROOKIE) {
+                  DuckHuntDifficulty++;
+                  write_difficulty_label(DuckHuntDifficulty);
+                  sendUpdate = true;
+              }
+              break;
+            case SERIAL_CMD_RIGHT:
+              if (DuckHuntDifficulty > DIFF_EXTREME) {
+                  DuckHuntDifficulty--;
+                  write_difficulty_label(DuckHuntDifficulty);
+                  sendUpdate = true;
+              }
+              break;
+            case SERIAL_CMD_CONFIG:
+              DuckHuntDifficulty = cmd.arg1;
+              DuckHuntMaxDucks = cmd.arg2;
+              write_difficulty_label(DuckHuntDifficulty);
+              SerialProto_SendOk('C');
+              sendUpdate = true;
+              break;
+            case SERIAL_CMD_MENU:
+              SerialProto_SendOk('M');
+              sendUpdate = true;
+              break;
+            default:
+              break;
+          }
       }
 
       /* Ignore btn0 press */
       if(btn0) btn0 = false;
 
-      if(btn1) {
+      if (btn1 || (hasSerialCmd && cmd.type == SERIAL_CMD_START)) {
           DuckHuntMenuPointer = MENU_INGAME;
           DisplayEngine_Init();
           DisplayEngine_SetDifficulty(DuckHuntDifficulty);
+          lastSliderCol = -1;
           btn1 = false;
+          sendUpdate = true;
       }
       break;
     case MENU_INGAME: // ------------------ MENU_INGAME ------------------------
@@ -275,33 +370,76 @@ void app_process_action(void)
       if (SegmentLCD_ConsumeFrameTick()) {
           sliderPos = CAPLESENSE_getSliderPosition();
           if (sliderPos >= 0) {
-              DisplayEngine_SetHunterPos((uint8_t)(sliderPos / 7));
+              uint8_t col = (uint8_t)(sliderPos / 7);
+              if (col >= SEGMENT_LCD_NUM_OF_LOWER_CHARS) {
+                  col = SEGMENT_LCD_NUM_OF_LOWER_CHARS - 1;
+              }
+              if ((int8_t)col != lastSliderCol) {
+                  lastSliderCol = (int8_t)col;
+                  DisplayEngine_SetHunterPos(col);
+              }
+          } else {
+              lastSliderCol = -1;
           }
       }
 
       if (btn0) {
-            DisplayEngine_TriggerShot();
-            btn0 = false;
-        }
+          DisplayEngine_TriggerShot();
+          btn0 = false;
+      }
 
       /* Ignore btn1 press */
       if(btn1) btn1 = false;
 
-      DisplayEngine_ProcessTick();
-      DisplayEngine_Render();
-
-      if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < 25) {
-          DisplayEngine_SpawnDuck(xorShift32_Rand() % 7);
+      if (hasSerialCmd) {
+          switch (cmd.type) {
+            case SERIAL_CMD_LEFT:
+              DisplayEngine_MoveHunter(-1);
+              break;
+            case SERIAL_CMD_RIGHT:
+              DisplayEngine_MoveHunter(1);
+              break;
+            case SERIAL_CMD_POS:
+              DisplayEngine_SetHunterPos(cmd.arg1);
+              break;
+            case SERIAL_CMD_FIRE:
+              DisplayEngine_TriggerShot();
+              break;
+            case SERIAL_CMD_CONFIG:
+              SerialProto_SendErr("BAD_STATE");
+              break;
+            case SERIAL_CMD_MENU:
+              DuckHuntMenuPointer = MENU_SETDIFF;
+              SegmentLCD_AllOff();
+              lastSliderDiff = -1;
+              SerialProto_SendOk('M');
+              sendUpdate = true;
+              break;
+            default:
+              break;
+          }
       }
 
-      if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() == 25) {
-          DuckHuntMenuPointer = MENU_ENDGAME;
-          SegmentLCD_RollingWriteStart(&msgEnd);
-          for (uint8_t i = 0; i < 8; i++) {                                     // Cycling through the 8 circle segments and clearing them
-              SegmentLCD_ARing(i, 0);
+      if (DuckHuntMenuPointer == MENU_INGAME) {
+          DisplayEngine_ProcessTick();
+          if (DisplayEngine_Render()) {
+              sendUpdate = true;
           }
-          SegmentLCD_Symbol(LCD_SYMBOL_PAD0, false);                            // Clearing padlock body
-          SegmentLCD_Symbol(LCD_SYMBOL_PAD1, false);                            // Clearing padlock shackle
+
+          if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() < DuckHuntMaxDucks) {
+              DisplayEngine_SpawnDuck(xorShift32_Rand() % 7);
+          }
+
+          if (DisplayEngine_IsDuckHidden() && DisplayEngine_GetDucksSpawned() >= DuckHuntMaxDucks) {
+              DuckHuntMenuPointer = MENU_ENDGAME;
+              SegmentLCD_RollingWriteStart(&msgEnd);
+              for (uint8_t i = 0; i < 8; i++) {                                 // Cycling through the 8 circle segments and clearing them
+                  SegmentLCD_ARing(i, 0);
+              }
+              SegmentLCD_Symbol(LCD_SYMBOL_PAD0, false);                        // Clearing padlock body
+              SegmentLCD_Symbol(LCD_SYMBOL_PAD1, false);                        // Clearing padlock shackle
+              sendUpdate = true;
+          }
       }
       break;
     case MENU_ENDGAME: // ------------------ MENU_ENDGAME ----------------------
@@ -311,16 +449,31 @@ void app_process_action(void)
       /* Ignore btn0 press */
       if(btn0) btn0 = false;
 
-      /* Restart game*/
-      if(btn1) {
+      if (hasSerialCmd && cmd.type == SERIAL_CMD_CONFIG) {
+          DuckHuntDifficulty = cmd.arg1;
+          DuckHuntMaxDucks = cmd.arg2;
+          SerialProto_SendOk('C');
+          sendUpdate = true;
+      }
+
+      /* Restart game */
+      if (btn1 || (hasSerialCmd && (cmd.type == SERIAL_CMD_START || cmd.type == SERIAL_CMD_MENU))) {
+          if (hasSerialCmd && cmd.type == SERIAL_CMD_MENU) {
+              SerialProto_SendOk('M');
+          }
           btn1 = false;
           SegmentLCD_AllOff();
+          lastSliderDiff = -1;
           DuckHuntMenuPointer = MENU_SETDIFF;
+          sendUpdate = true;
       }
       break;
   }
   // ------------------------ END MENU SWITCH ----------------------------------
-  
+
+  if (sendUpdate) {
+    send_status_snapshot();
+  }
 }
 
 
@@ -422,4 +575,3 @@ uint32_t xorShift32_Rand(void) {
    lastSystickVal = x;
    return x;
 }
-
