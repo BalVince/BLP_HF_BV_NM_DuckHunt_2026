@@ -13,8 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "sl_iostream.h"
-#include "sl_iostream_init_usart_instances.h"
+#include "vcom_uart.h"
 
 static char rxLineBuf[SERIAL_PROTO_MAX_LINE_LEN];
 static uint8_t rxLineLen = 0U;
@@ -27,7 +26,7 @@ static void write_raw(const char *str)
   }
   size_t len = strlen(str);
   if (len > 0U) {
-    sl_iostream_write(sl_iostream_vcom_handle, str, len);
+      VcomUart_Write(str, len);
   }
 }
 
@@ -171,6 +170,7 @@ void SerialProto_Init(void)
   rxLineLen = 0U;
   rxOverflow = false;
   memset(rxLineBuf, 0, sizeof(rxLineBuf));
+  VcomUart_Init(115200U);
 }
 
 bool SerialProto_PollCommand(SerialCommand_t *outCmd)
@@ -182,8 +182,7 @@ bool SerialProto_PollCommand(SerialCommand_t *outCmd)
   uint8_t ch = 0U;
   size_t bytesRead = 0U;
 
-  while (sl_iostream_read(sl_iostream_vcom_handle, &ch, 1U, &bytesRead) == SL_STATUS_OK
-           && bytesRead == 1U) {
+  while (VcomUart_ReadByte(&ch)) {
       if (rxOverflow) {
         if (ch == '\n' || ch == '\r') {
           rxOverflow = false;
@@ -248,7 +247,7 @@ void SerialProto_SendUpdate(uint8_t menuState,
                      (unsigned int)maxDucks);
 
   if (len > 0 && (size_t)len < sizeof(txBuf)) {
-    sl_iostream_write(sl_iostream_vcom_handle, txBuf, (size_t)len);
+      VcomUart_Write(txBuf, (size_t)len);
   }
 }
 
@@ -257,7 +256,7 @@ void SerialProto_SendOk(char cmd)
   char txBuf[8];
   int len = snprintf(txBuf, sizeof(txBuf), "OK %c\n", cmd);
   if (len > 0 && (size_t)len < sizeof(txBuf)) {
-    sl_iostream_write(sl_iostream_vcom_handle, txBuf, (size_t)len);
+      VcomUart_Write(txBuf, (size_t)len);
   }
 }
 

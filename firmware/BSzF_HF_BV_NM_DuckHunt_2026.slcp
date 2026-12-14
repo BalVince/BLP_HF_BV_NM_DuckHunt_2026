@@ -35,9 +35,8 @@ component:
 - {id: emlib_lcd}
 - {id: emlib_lesense}
 - {id: emlib_rtc}
+- {id: emlib_usart}
 - {id: emlib_vcmp}
-- instance: [vcom]
-  id: iostream_usart
 - instance: [btn0, btn1]
   id: simple_button
 - instance: [led0, led1]

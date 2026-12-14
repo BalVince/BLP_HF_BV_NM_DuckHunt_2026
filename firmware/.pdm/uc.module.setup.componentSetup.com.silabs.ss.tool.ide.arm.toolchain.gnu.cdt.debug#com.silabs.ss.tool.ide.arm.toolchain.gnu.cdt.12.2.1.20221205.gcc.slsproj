@@ -64,31 +64,6 @@
           </folder>
         </folder>
       </folder>
-      <folder name="common">
-        <folder name="inc">
-          <file name="sl_atomic.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_atomic.h"/>
-          <file name="sl_enum.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_enum.h"/>
-          <file name="sl_assert.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_assert.h"/>
-          <file name="sl_common.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_common.h"/>
-          <file name="sl_string.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_string.h"/>
-          <file name="sl_status.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_status.h"/>
-        </folder>
-        <folder name="src">
-          <file name="sl_assert.c" linked="false" uri="studio:/sdk/platform/common/src/sl_assert.c"/>
-          <file name="sl_string.c" linked="false" uri="studio:/sdk/platform/common/src/sl_string.c"/>
-          <file name="sl_syscalls.c" linked="false" uri="studio:/sdk/platform/common/src/sl_syscalls.c"/>
-        </folder>
-        <folder name="toolchain">
-          <folder name="src">
-            <file name="sl_memory.c" linked="false" uri="studio:/sdk/platform/common/toolchain/src/sl_memory.c"/>
-          </folder>
-          <folder name="inc">
-            <file name="sl_memory_region.h" linked="false" uri="studio:/sdk/platform/common/toolchain/inc/sl_memory_region.h"/>
-            <file name="sl_memory.h" linked="false" uri="studio:/sdk/platform/common/toolchain/inc/sl_memory.h"/>
-            <file name="sl_gcc_preinclude.h" linked="false" uri="studio:/sdk/platform/common/toolchain/inc/sl_gcc_preinclude.h"/>
-          </folder>
-        </folder>
-      </folder>
       <folder name="driver">
         <folder name="button">
           <folder name="src">
@@ -98,14 +73,6 @@
           <folder name="inc">
             <file name="sl_button.h" linked="false" uri="studio:/sdk/platform/driver/button/inc/sl_button.h"/>
             <file name="sl_simple_button.h" linked="false" uri="studio:/sdk/platform/driver/button/inc/sl_simple_button.h"/>
-          </folder>
-        </folder>
-        <folder name="debug">
-          <folder name="src">
-            <file name="sl_debug_swo.c" linked="false" uri="studio:/sdk/platform/driver/debug/src/sl_debug_swo.c"/>
-          </folder>
-          <folder name="inc">
-            <file name="sl_debug_swo.h" linked="false" uri="studio:/sdk/platform/driver/debug/inc/sl_debug_swo.h"/>
           </folder>
         </folder>
         <folder name="leddrv">
@@ -147,19 +114,6 @@
             <file name="sl_device_init_nvic.c" linked="false" uri="studio:/sdk/platform/service/device_init/src/sl_device_init_nvic.c"/>
           </folder>
         </folder>
-        <folder name="iostream">
-          <folder name="src">
-            <file name="sl_iostream.c" linked="false" uri="studio:/sdk/platform/service/iostream/src/sl_iostream.c"/>
-            <file name="sl_iostream_uart.c" linked="false" uri="studio:/sdk/platform/service/iostream/src/sl_iostream_uart.c"/>
-            <file name="sl_iostream_usart.c" linked="false" uri="studio:/sdk/platform/service/iostream/src/sl_iostream_usart.c"/>
-          </folder>
-          <folder name="inc">
-            <file name="sl_iostream.h" linked="false" uri="studio:/sdk/platform/service/iostream/inc/sl_iostream.h"/>
-            <file name="sl_iostream_uart.h" linked="false" uri="studio:/sdk/platform/service/iostream/inc/sl_iostream_uart.h"/>
-            <file name="sli_iostream_uart.h" linked="false" uri="studio:/sdk/platform/service/iostream/inc/sli_iostream_uart.h"/>
-            <file name="sl_iostream_usart.h" linked="false" uri="studio:/sdk/platform/service/iostream/inc/sl_iostream_usart.h"/>
-          </folder>
-        </folder>
         <folder name="system">
           <folder name="src">
             <file name="sl_system_init.c" linked="false" uri="studio:/sdk/platform/service/system/src/sl_system_init.c"/>
@@ -181,16 +135,6 @@
         </folder>
       </folder>
       <folder name="emdrv">
-        <folder name="dmadrv">
-          <folder name="src">
-            <file name="dmadrv.c" linked="false" uri="studio:/sdk/platform/emdrv/dmadrv/src/dmadrv.c"/>
-            <file name="dmactrl.c" linked="false" uri="studio:/sdk/platform/emdrv/dmadrv/src/dmactrl.c"/>
-          </folder>
-          <folder name="inc">
-            <file name="dmadrv.h" linked="false" uri="studio:/sdk/platform/emdrv/dmadrv/inc/dmadrv.h"/>
-            <file name="dmactrl.h" linked="false" uri="studio:/sdk/platform/emdrv/dmadrv/inc/dmactrl.h"/>
-          </folder>
-        </folder>
         <folder name="common">
           <folder name="inc">
             <file name="ecode.h" linked="false" uri="studio:/sdk/platform/emdrv/common/inc/ecode.h"/>
@@ -210,7 +154,6 @@
           <file name="em_acmp.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_acmp.c"/>
           <file name="em_cmu.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_cmu.c"/>
           <file name="em_core.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_core.c"/>
-          <file name="em_dma.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_dma.c"/>
           <file name="em_ebi.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_ebi.c"/>
           <file name="em_emu.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_emu.c"/>
           <file name="em_gpio.c" linked="false" uri="studio:/sdk/platform/emlib/src/em_gpio.c"/>
@@ -235,7 +178,6 @@
           <file name="em_version.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_version.h"/>
           <file name="em_core.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_core.h"/>
           <file name="em_core_generic.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_core_generic.h"/>
-          <file name="em_dma.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_dma.h"/>
           <file name="em_ebi.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_ebi.h"/>
           <file name="em_emu.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_emu.h"/>
           <file name="em_gpio.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_gpio.h"/>
@@ -250,6 +192,28 @@
           <file name="em_vcmp.h" linked="false" uri="studio:/sdk/platform/emlib/inc/em_vcmp.h"/>
         </folder>
       </folder>
+      <folder name="common">
+        <folder name="inc">
+          <file name="sl_enum.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_enum.h"/>
+          <file name="sl_assert.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_assert.h"/>
+          <file name="sl_common.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_common.h"/>
+          <file name="sl_status.h" linked="false" uri="studio:/sdk/platform/common/inc/sl_status.h"/>
+        </folder>
+        <folder name="src">
+          <file name="sl_assert.c" linked="false" uri="studio:/sdk/platform/common/src/sl_assert.c"/>
+          <file name="sl_syscalls.c" linked="false" uri="studio:/sdk/platform/common/src/sl_syscalls.c"/>
+        </folder>
+        <folder name="toolchain">
+          <folder name="src">
+            <file name="sl_memory.c" linked="false" uri="studio:/sdk/platform/common/toolchain/src/sl_memory.c"/>
+          </folder>
+          <folder name="inc">
+            <file name="sl_memory_region.h" linked="false" uri="studio:/sdk/platform/common/toolchain/inc/sl_memory_region.h"/>
+            <file name="sl_memory.h" linked="false" uri="studio:/sdk/platform/common/toolchain/inc/sl_memory.h"/>
+            <file name="sl_gcc_preinclude.h" linked="false" uri="studio:/sdk/platform/common/toolchain/inc/sl_gcc_preinclude.h"/>
+          </folder>
+        </folder>
+      </folder>
     </folder>
     <folder name="hardware">
       <folder name="board">
@@ -262,16 +226,6 @@
           <file name="sl_board_init.h" linked="false" uri="studio:/sdk/hardware/board/inc/sl_board_init.h"/>
         </folder>
       </folder>
-      <folder name="driver">
-        <folder name="configuration_over_swo">
-          <folder name="src">
-            <file name="sl_cos.c" linked="false" uri="studio:/sdk/hardware/driver/configuration_over_swo/src/sl_cos.c"/>
-          </folder>
-          <folder name="inc">
-            <file name="sl_cos.h" linked="false" uri="studio:/sdk/hardware/driver/configuration_over_swo/inc/sl_cos.h"/>
-          </folder>
-        </folder>
-      </folder>
     </folder>
   </folder>
   <file name="app.c" linked="false" uri="studio:/project/app.c"/>
@@ -280,18 +234,14 @@
   <file name="readme.md" linked="false" uri="studio:/project/readme.md"/>
   <includePath uri="studio:/project/"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/Device/SiliconLabs/EFM32GG/Include"/>
-  <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/common/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/hardware/board/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/driver/button/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/CMSIS/Core/Include"/>
-  <includePath uri="studio:/project/gecko_sdk_4.5.1/hardware/driver/configuration_over_swo/inc"/>
-  <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/driver/debug/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/service/device_init/inc"/>
-  <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/emdrv/dmadrv/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/emdrv/common/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/emlib/inc"/>
+  <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/common/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/emdrv/gpiointerrupt/inc"/>
-  <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/service/iostream/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/driver/leddrv/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/common/toolchain/inc"/>
   <includePath uri="studio:/project/gecko_sdk_4.5.1/platform/service/system/inc"/>
