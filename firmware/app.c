@@ -234,7 +234,6 @@ void app_init(void)
   SegmentLCD_FrameCounterEnable(true);
 
   /* Initialize game state defaults and serial protocol parser */
-  DisplayEngine_Init();
   SerialProto_Init();
 
   SegmentLCD_BannerStart(8);
