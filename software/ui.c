@@ -133,12 +133,13 @@ UiInput_t UI_ReadKey(void)
     char ch = '\0';
 
     ssize_t n = read(STDIN_FILENO, &ch, 1);
-    if (n == 0) {
-        res.key = KEY_EOF;
-        return res;
-    }
-    if (n < 0) {
-        return res; /* EAGAIN vagy EINTR -> nincs elérhető karakter */
+    if (n <= 0) {
+        /*
+         * UI_Init()-ben VMIN = 0, VTIME = 0 van beállítva (O_NONBLOCK nélkül),
+         * ezért n == 0 azt jelenti, hogy elfogytak a bájtok a pufferből.
+         * A terminál bezárását a main.c poll() ciklusa POLLHUP-pal detektálja.
+         */
+        return res; /* KEY_NONE */
     }
 
     /* Escape vagy ANSI nyíl-szekvencia (pl. ESC [ C = jobbra nyíl) */

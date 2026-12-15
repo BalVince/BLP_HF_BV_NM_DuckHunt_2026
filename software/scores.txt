@@ -1,0 +1,4 @@
+# timestamp;player;difficulty;shot;max_ducks
+2026-12-15 12:20:23;vince;5;25;25
+2026-12-15 12:22:29;vince;1;9;25
+2026-12-15 12:24:41;vince;3;25;25

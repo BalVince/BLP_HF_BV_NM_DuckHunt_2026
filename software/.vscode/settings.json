@@ -1,0 +1,9 @@
+{
+    "makefile.launchConfigurations": [
+        {
+            "cwd": "/home/vince/BLP_HF_BV_NM_DuckHunt_2026/software",
+            "binaryPath": "/home/vince/BLP_HF_BV_NM_DuckHunt_2026/software/duck_hunt",
+            "binaryArgs": []
+        }
+    ]
+}

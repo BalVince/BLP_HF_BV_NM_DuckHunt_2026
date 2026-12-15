@@ -183,8 +183,15 @@ bool Serial_Open(SerialConn_t *conn, const char *devPath, uint32_t baudRate)
     tio.c_ispeed = baudRate;
     tio.c_ospeed = baudRate;
 
-    /* Nem-blokkoló olvasáshoz VMIN = 0, VTIME = 0 */
-    tio.c_cc[VMIN]  = 0;
+    /*
+     * FONTOS (Linux n_tty viselkedés):
+     * O_NONBLOCK mellé VMIN = 1, VTIME = 0 kell!
+     * VMIN = 0, VTIME = 0 esetén a Linux TTY driver üres pufferre
+     * EAGAIN helyett 0-t ad vissza, amit a parser EOF-nak értelmezne.
+     * VMIN = 1 mellett üres pufferre -1 (EAGAIN) érkezik, tényleges
+     * USB-lecsatlakozáskor pedig továbbra is 0 / -EIO / POLLHUP.
+     */
+    tio.c_cc[VMIN]  = 1;
     tio.c_cc[VTIME] = 0;
 
     if (ioctl(fd, TCSETS2, &tio) == -1) {
