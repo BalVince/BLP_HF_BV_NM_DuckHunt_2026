@@ -1,46 +1,32 @@
-# Beágyazottszoftver-fejlesztés házi felvadat 2026 - Kacsavadászat
+# Kacsavadászat (Duck Hunt) – STK3700 + Linux C kliens
 
-Készítők:
-- Balogh Vince
-- Nagykáldi Marcell
+A BME VIK **Beágyazottszoftver-fejlesztés (BSZF)** és **Beágyazott Linux és platformjai (BLP)** tárgyak keretében készült, kétirányú soros kommunikációval összekapcsolt **Kacsavadászat (Duck Hunt)** játék Silicon Labs STK3700 (EFM32 GiantGecko) fejlesztőkártyára és Linux terminál kliensre.
 
-# A játék leírása:
+## Projekt áttekintése
 
-## Kacsa vadászat (érintőcsúszka + nyomógomb)
+Az STK3700 kártya 7 karakteres alsó alfanumerikus szegmens-LCD kijelzőjén véletlenszerű oszlopokban jelennek meg a kacsák (saját, SysTick-vezérelt `xorShift32` álvéletlen-generátorral), a felső numerikus kijelzőn látszik a megjelent és eltalált kacsák száma, a fegyver újratöltését pedig a 8 szegmenses körív és a korai lövésre figyelmeztető lakat ikon jelzi.
 
-Írjátok meg az alábbi játékot az STK3700-as kártyára!
+A játék **egyidejűleg és szabadon váltogatva irányítható** a fejlesztőkártyáról (kapacitív érintőcsúszka + hardveresen pergésmentesített, megszakításos `PB0`/`PB1` nyomógombok) és a Linux terminál kliensből is (*Last-Write-Wins* elv). A játéklogika egyetlen hiteles forrása (*Single Source of Truth*) az EFM32 mikrokontroller; a Linux alkalmazás külső UI-könyvtár (`ncurses`) nélkül, `poll()` eseményhurokkal, `termios2` soros port kezeléssel és ANSI terminálfelülettel valós időben tükrözi a játékteret, megjeleníti a statisztikákat, és automatikusan vezeti a rendezett eredménytáblát.
 
-### A játék célja
+## Repozitórium felépítése
 
-A képernyőn véletlenszerűen megjelennek kacsák, amiket le kell tudni vadászni. A kacsák az alsó
-(alfanumerikus) kijelzővalamelyik négy mezejének legfelsővízszintes szegmensében jelenhetnek meg
-véletlenszerűen (lásd zöld jelölést), majd a nehézségi szinttől függőideig maradnak. A vadásznak (alsó
-vízszintes szegmens) alájuk kell állnia és lelőni őket.
-### A játék indítása
-
-A játék elején lehessen állítani a nehézségi szintet (pl. a kapacitív csúszka segítségével pörgessetek egy
-nehézségi szint számlálót, amit a program megjelenít a kijelzőn, majd PB1 megnyomására indul a játék).
-### A játék menete
-
-A vadász a kapacitív csúszka segítségévellegyen mozgatható és a PB0 megnyomására lő. A lövést (sárga
-szegmens) jelenítsük meg. A találatot villogó kacsa szegmenssel jelezzétek. Összesen 25 kacsa levadászására
-van lehetőség, utána vége van a játéknak. Az eddig megjelent illetve az eltalált kacsákat a felső(numerikus)
-kijelzőn számoljátok (pl. az egyik oldali két digiten az egyik értéket, a másik oldali két digiten a másik
-értéket jelenítsétek meg, középen a kettősponttal elválasztva).
-
-# A program felépítése:
-
-## A program alapja
-
-A program alapja az LCD és touchslider mintaprojekt, amelyet tovább fejlesztettünk.
-
-## Hozzáadott funkciók
-- Futószöveget megjelenítő függvény, amely konfigurálható
-- Alapvető gomb és led vezérlés
-- - A gomb hardveresen pergésmentesített, így szoftverből nem kellett. Interrupt alapú lekezelés lett megvalósítva
-- A játék logikához egy kijelző kijátszó függvény lett megírva, megkapja a játék logikája által küdött információkat és kijátsza az LCD-re
-- Az alap elvárás mellet, más LCD szegmenseket is használtunk az interaktívabb élményért.
-- Alap ciklikus menü rendszer. Mivel nincs túl sok funkció, ezért egy egyszerű switch-case szerkezettel lett megvalósítva
-- Nehézség választása: 5 nehézségi fokozat közül lehet választani.
-- A fegyverrel nem lehet egymás után sokszor lőni. Van egy kis várakozási idő.
-- Saját random szám generátor implementálása, így nem kell terhelni a mikrovezérlőt a függvénykönyvtári túlméretezett random fügvényekkel. A kacsavadászatra egy egyszerű XORShift alapú számgenerátor is megfelelő, melyet a SysTick vezérel.
+```text
+.
+├── PROTOCOL.md          # Kétirányú ASCII soros protokoll specifikáció (115200-8-N-1)
+├── README.md            # Projekt áttekintés, fordítási és használati útmutató
+├── docs/                # Feladatkiírás és dokumentációs anyagok
+├── firmware/            # EFM32 GiantGecko (STK3700) Simplicity Studio projekt
+│   ├── app.c / app.h            # Fő menü-állapotgép, csúszka, gomb IRQ, XORShift32
+│   ├── display_engine.c / .h    # 32 Hz-es LCD renderelő (dirty-flag) és játékfizika
+│   ├── serial_proto.c / .h      # 64 B statikus RX sorpuffer, parancsfeldolgozó, U/OK/ERR
+│   └── vcom_uart.c / .h         # UART0 Loc1 (PE0/PE1, PF7 enable), 128 B RX IRQ gyűrűspuffer
+├── software/            # Linux C kliens (GCC, GNU Make, POSIX/Linux API)
+│   ├── Makefile                 # Fordítás (-std=gnu11 -Wall -Wextra -O2 -g) és takarítás
+│   ├── game.h                   # Közös enumok, protokoll-konstansok, GameState_t, AppConfig_t
+│   ├── config.c / .h            # Parancssori kapcsolók (getopt_long) és -h súgó
+│   ├── serial.c / .h            # termios2/BOTHER, stream framing, Q -> U handshake
+│   ├── scoreboard.c / .h        # scores.txt I/O, realloc tömb, qsort rendezés, statisztika
+│   ├── ui.c / .h                # termios raw mód, ANSI képernyők, Esc/nyíl dekódolás
+│   ├── main.c                   # poll() főciklus, sigaction(), syslog, állapot-szinkron
+│   └── scores.txt               # Példa eredménytábla-fájl
+└── img/                 # Működést bemutató képernyőképek
